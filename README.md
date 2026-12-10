@@ -1,6 +1,6 @@
 # Bridge Squad Z
 
-A bright, colorful, arcade-style **2.5D vertical bridge-runner zombie shooter** inspired by *Last Combat: Z Shooter* — built with pure **HTML5 Canvas**, **CSS3**, modular **Vanilla JavaScript (ES Modules)**, and procedural **Web Audio API** sound effects. Zero external frameworks, zero build step, and zero external media assets.
+A sleek, colorful, tactical **2.5D vertical bridge-runner zombie shooter** inspired by *Last Combat: Z Shooter* — built with pure **HTML5 Canvas**, **CSS3**, modular **Vanilla JavaScript (ES Modules)**, and procedural **Web Audio API** sound effects. Zero external frameworks, zero build step, and zero external media assets.
 
 **Live Playable Demo (GitHub Pages):** https://vikramlingam.github.io/bridge-squad-z/
 
@@ -10,53 +10,42 @@ A bright, colorful, arcade-style **2.5D vertical bridge-runner zombie shooter** 
 - **Touch / Mobile:** Smooth one-finger horizontal drag anywhere on the bridge.
 - **Desktop Mouse:** Click and drag left/right across the bridge.
 - **Keyboard:** `A` / `D` or `Left` / `Right` Arrow keys to steer; `P` or `Esc` to pause.
-- **Auto-Fire:** Your tactical squad continuously auto-fires forward!
+- **Auto-Fire:** Your tactical squad continuously auto-fires forward.
 
 ---
 
 ## Key Features
-- **8 Visually Distinct Multi-Stage Worlds (+ Infinite Scaling):**
-  1. **Golden Bay Bridge** — bright blue sky, turquoise ocean, red suspension towers & cables
-  2. **Sunset Canyon Overpass** — magenta/orange sunset sky, desert mesas, golden highway lamps
-  3. **Neon Harbor Causeway** — twilight violet skyline, reflective harbor, glowing cyan neon rails
-  4. **Industrial Dam Crossing** — amber sky, concrete roadway with yellow/black hazard stripes
-  5. **Glacier Viaduct** — crisp ice-blue sky, snow-capped peaks, frost arches & snowfall
-  6. **Volcanic Causeway** — glowing molten magma river, basalt bridge & rising embers
-  7. **Emerald Jungle Skyway** — sunlit green canopy below, stone/wood arches & drifting leaves
-  8. **Cyber Metro Overpass** — synthwave skyline, retro sun, magenta & cyan neon strips
-  *(After Stage 8, themes cycle infinitely with scaled enemy HP, speed, and coin rewards. Replay any unlocked stage via the Stage Selector.)*
+- **12 Visually Distinct Multi-Stage Worlds (+ Infinite Scaling):**
+  1. **Golden Bay Bridge** — coastal suspension towers & turquoise sea
+  2. **Sunset Canyon Overpass** — magenta/orange gorge & golden highway lamps
+  3. **Neon Harbor Causeway** — twilight metro skyline & glowing cyan rails
+  4. **Industrial Dam Crossing** — amber spillway & yellow/black hazard curbs
+  5. **Glacier Viaduct** — ice-blue alpine peaks, frost arches & snowfall
+  6. **Volcanic Causeway** — molten magma river, basalt bridge & embers
+  7. **Emerald Jungle Skyway** — sunlit green canopy & wooden arches
+  8. **Cyber Metro Overpass** — synthwave skyline & magenta/cyan light strips
+  9. **Desert Solar Causeway** — solar-panel wings over sunlit golden dunes
+  10. **Sakura Skybridge** — crimson torii skybridge & drifting cherry blossoms
+  11. **Abyssal Reef Tunnel** — bioluminescent deep-sea arch & rising bubbles
+  12. **Orbital Starway** — sleek white-gold causeway above Earth's glowing horizon
+  *(After Stage 12, themes cycle infinitely with scaled HP, speed, and coin rewards.)*
 
-- **Shootable Math Gates & Spiral Squad Growth:**
-  - Shoot red negative gates (e.g. `-8`) to climb them past `0`, flip them bright green, and grow your army up to 50 visible stylized tactical soldiers in a golden-angle spiral cluster (with accurate total DPS scaling and a live overhead squad counter).
-  - Features single wide gates, 2-lane split choices, 3-lane gauntlets, and gold multiplier/power-up gates (`×2`, `+6`).
+- **10 Distinct Tactical Weapons:**
+  - `AR-01` **Tactical Rifle**, `SMG-2` **Dual SMG**, `SG-05` **Spread Shotgun**, `MG-99` **Rotary Minigun**, `CRYO` **Frost Blaster**, `ARC-X` **Shock Tesla** (chain lightning), `PL-80` **Plasma Cannon**, `GL-40` **Grenade Launcher**, `SR-50` **Pulse Sniper** (3-target armor pierce), and `RL-09` **Rail Laser** (full-lane piercing beam).
 
-- **6 Unlockable Mid-Run Weapons:**
-  1. **Tactical Rifle** — crisp red tracer rounds
-  2. **Dual SMG** — rapid twin bullet streams
-  3. **Spread Shotgun** — wide 5-pellet cone
-  4. **Plasma Cannon** — glowing blue energy orbs with AoE splash
-  5. **Frost Blaster** — crystalline cyan bolts that chill & slow zombies and bosses
-  6. **Rail Laser** — piercing neon beams cutting through entire columns
+- **5 Temporary Power-Ups:**
+  - **Overdrive** (`2X` fire rate), **Aegis Shield** (absorbs hits), **Combat Drone** (auto-targeting turret), **Blast Rounds** (explosive AoE), and **Magnet Surge** (pulls coins/loot + `+35%` damage).
 
-- **4 Temporary Power-Ups (HUD Countdown Bars):**
-  - **Overdrive Frenzy** (2x fire rate + golden muzzle flashes)
-  - **Energy Shield** (glowing squad bubble absorbing enemy/barricade hits)
-  - **Combat Drone** (hovering auto-targeting laser turret)
-  - **Explosive Rounds** (AoE blast on impact)
+- **Rich Tactical Variety:**
+  - Shootable Math Gates (static & moving oscillating gates), Gold Multiplier Gates, Mystery `?` Gates, Bonus Coin Slalom Lanes, Armored Supply Crates, 3-Lane Destructible Barricades with visible rewards behind each lane, 6 enemy types (*Shambler*, *Sprinter*, *Viper Crawler*, *Shield Rioter*, *Armored Brute*, *Toxic Bomber*), and multi-pattern Stage Bosses.
 
-- **4 Zombie Types, 3-Lane Destructible Barricades & Stage Bosses:**
-  - **Shambler**, **Sprinter** (zigzag rush), **Armored Brute** (shoulder pads, coin burst), and **Toxic Bomber** (AoE pop).
-  - **Destructible Barricades** with live HP counters and visible rewards (coins, weapons, power-ups) behind each lane.
-  - **Stage Bosses** at 90% progress with `"BOSS INCOMING"` warning, top HP bar, and telegraphed lane-slam attacks.
-
-- **Meta-Progression (`localStorage`):**
-  - Upgrade **Fire Rate**, **Damage**, **Revenue**, and **Starting Squad** between runs.
-  - Persists coins, unlocked stages, upgrades, and audio mute preference (plus Reset Save option).
+- **Sleek Minimalist Tactical UI & `localStorage` Meta-Progression:**
+  - Frosted obsidian-glass HUD, tabular counters, atmospheric horizon depth mist, and 4 persistent upgrades (**Fire Rate**, **Firepower**, **Bounty**, **Squad Size**).
 
 ---
 
 ## Run Locally
-Because the project uses native ES Modules (`<script type="module">`), serve the directory over a local static server:
+Serve the directory with any local static server (required for ES Modules):
 
 ```bash
 python3 -m http.server 8000

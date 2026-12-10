@@ -1,4 +1,4 @@
-// 2.5D projection math, fixed-timestep game loop, combat, squad spiral, and localStorage saves
+// 2.5D projection math, fixed-timestep game loop, 10 weapons, 5 power-ups, 6 enemies, and localStorage saves
 
 import {
   CANVAS_WIDTH,
@@ -153,6 +153,7 @@ export class GameEngine {
       shieldHits: 0,
       drone: 0,
       explosive: 0,
+      magnet: 0,
     };
 
     this.gates = [];
@@ -162,6 +163,7 @@ export class GameEngine {
     this.enemies = [];
     this.bullets = [];
     this.beams = [];
+    this.lightningArcs = [];
     this.particles = [];
     this.rings = [];
     this.floatingTexts = [];
@@ -182,13 +184,13 @@ export class GameEngine {
 
   _createAmbientParticles() {
     const arr = [];
-    for (let i = 0; i < 36; i++) {
+    for (let i = 0; i < 42; i++) {
       arr.push({
         x: Math.random() * CANVAS_WIDTH,
         y: Math.random() * 960,
-        size: 2 + Math.random() * 4,
-        speedX: (Math.random() - 0.5) * 28,
-        speedY: 18 + Math.random() * 45,
+        size: 1.8 + Math.random() * 3.8,
+        speedX: (Math.random() - 0.5) * 24,
+        speedY: 16 + Math.random() * 38,
         phase: Math.random() * Math.PI * 2,
       });
     }
@@ -300,8 +302,10 @@ export class GameEngine {
     const dmgMult = UPGRADES.damage.valueAt(this.save.upgrades.damage);
     const frMult = UPGRADES.fireRate.valueAt(this.save.upgrades.fireRate);
     const overdriveMult = this.powerups.overdrive > 0 ? 1.8 : 1.0;
+    const magnetMult = this.powerups.magnet > 0 ? POWERUPS.magnet.damageBoost : 1.0;
     const droneBonus = this.powerups.drone > 0 ? 180 : 0;
-    const score = this.squadCount * 22 * w.dpsFactor * dmgMult * frMult * overdriveMult + droneBonus;
+    const score =
+      this.squadCount * 22 * w.dpsFactor * dmgMult * frMult * overdriveMult * magnetMult + droneBonus;
     return Math.round(score);
   }
 
@@ -321,8 +325,8 @@ export class GameEngine {
     this._updateAmbient(dt);
 
     if (this.state === 'menu') {
-      this.scrollOffset = (this.scrollOffset + dt * 0.48) % 1;
-      this.playerX = Math.sin(this.time * 0.9) * 0.14;
+      this.scrollOffset = (this.scrollOffset + dt * 0.34) % 1;
+      this.playerX = Math.sin(this.time * 0.7) * 0.12;
       return;
     }
 
@@ -331,10 +335,9 @@ export class GameEngine {
       return;
     }
 
-    // Victory celebration delay after boss defeat
     if (this.victoryDelayTimer > 0) {
       this.victoryDelayTimer -= dt;
-      this.scrollOffset = (this.scrollOffset + dt * 0.35) % 1;
+      this.scrollOffset = (this.scrollOffset + dt * 0.25) % 1;
       this._updateEffects(dt);
       if (this.victoryDelayTimer <= 0) {
         this._finishVictory();
@@ -342,22 +345,22 @@ export class GameEngine {
       return;
     }
 
-    // Player horizontal movement
+    // Smooth steering
     if (keyboardDir !== 0) {
       this.applyKeyboardMove(keyboardDir, dt);
     } else if (this.useTargetX) {
       const diff = this.targetX - this.playerX;
-      this.playerX += diff * Math.min(1, dt * 20);
+      this.playerX += diff * Math.min(1, dt * 16);
       if (Math.abs(diff) < 0.002) {
         this.playerX = this.targetX;
       }
     }
 
-    // Bridge scroll speed slows slightly during boss arena for epic feel
-    const scrollRate = this.boss ? 0.45 : 0.92 * this.stageConfig.speedScale;
+    // Calmer visual bridge scroll speed
+    const scrollRate = this.boss ? 0.34 : 0.66 * this.stageConfig.speedScale;
     this.scrollOffset = (this.scrollOffset + dt * scrollRate) % 1;
 
-    // Stage progress & timeline events
+    // Stage progression & timeline spawns
     if (!this.bossTriggered) {
       this.stageElapsed += dt;
       this.progress = Math.min(
@@ -377,7 +380,6 @@ export class GameEngine {
         this._triggerBoss();
       }
     } else if (this.boss) {
-      // Progress reflects remaining boss HP from 90% -> 99%
       const bossPct = 1 - Math.max(0, this.boss.hp / this.boss.maxHp);
       this.progress = 0.9 + bossPct * 0.095;
     }
@@ -386,14 +388,9 @@ export class GameEngine {
       this.bossBannerTimer = Math.max(0, this.bossBannerTimer - dt);
     }
 
-    // Update timers & power-ups
     this._updatePowerups(dt);
-
-    // Squad auto-fire & Combat Drone
     this._updateShooting(dt);
     this._updateDrone(dt);
-
-    // Entities movement & collisions
     this._updateBullets(dt);
     this._updateGates(dt);
     this._updateBarricades(dt);
@@ -403,7 +400,6 @@ export class GameEngine {
     this._updateBossHazards(dt);
     this._updateEffects(dt);
 
-    // Defeat check
     if (this.squadCount <= 0 && this.state === 'playing') {
       this.squadCount = 0;
       this.state = 'defeat';
@@ -416,18 +412,21 @@ export class GameEngine {
   _updateAmbient(dt) {
     const pType = this.stageConfig.palette.particleType;
     for (const p of this.ambientParticles) {
-      if (pType === 'embers' || pType === 'sparks' || pType === 'neon') {
-        p.y -= p.speedY * dt;
-        p.x += Math.sin(this.time * 2 + p.phase) * 16 * dt;
+      if (pType === 'embers' || pType === 'sparks' || pType === 'neon' || pType === 'bubbles') {
+        p.y -= p.speedY * dt * (pType === 'bubbles' ? 0.7 : 0.9);
+        p.x += Math.sin(this.time * 2 + p.phase) * 14 * dt;
         if (p.y < 140) {
           p.y = 960;
           p.x = Math.random() * CANVAS_WIDTH;
         }
+      } else if (pType === 'stars') {
+        // Stars twinkle in sky region
+        p.phase += dt * 2.2;
       } else {
-        p.y += p.speedY * dt * (pType === 'snow' ? 0.7 : 0.45);
-        p.x += (p.speedX + Math.sin(this.time + p.phase) * 18) * dt;
+        p.y += p.speedY * dt * (pType === 'snow' || pType === 'petals' ? 0.65 : 0.42);
+        p.x += (p.speedX + Math.sin(this.time * 1.4 + p.phase) * 20) * dt;
         if (p.y > 960) {
-          p.y = 120 + Math.random() * 140;
+          p.y = 110 + Math.random() * 140;
           p.x = Math.random() * CANVAS_WIDTH;
         }
         if (p.x < -10) p.x = CANVAS_WIDTH + 10;
@@ -437,7 +436,7 @@ export class GameEngine {
   }
 
   _updatePowerups(dt) {
-    for (const key of ['overdrive', 'shield', 'drone', 'explosive']) {
+    for (const key of ['overdrive', 'shield', 'drone', 'explosive', 'magnet']) {
       if (this.powerups[key] > 0) {
         this.powerups[key] = Math.max(0, this.powerups[key] - dt);
         if (key === 'shield' && this.powerups.shield === 0) {
@@ -453,7 +452,9 @@ export class GameEngine {
   _updateShooting(dt) {
     const w = WEAPONS[this.weaponId] || WEAPONS.rifle;
     const frMult = UPGRADES.fireRate.valueAt(this.save.upgrades.fireRate);
-    const dmgMult = UPGRADES.damage.valueAt(this.save.upgrades.damage);
+    const dmgMult =
+      UPGRADES.damage.valueAt(this.save.upgrades.damage) *
+      (this.powerups.magnet > 0 ? POWERUPS.magnet.damageBoost : 1.0);
     const overdriveMult = this.powerups.overdrive > 0 ? 2.0 : 1.0;
 
     const effectiveRate = w.fireRate * frMult * overdriveMult;
@@ -462,17 +463,13 @@ export class GameEngine {
     if (this.fireTimer < 1) return;
     this.fireTimer -= Math.floor(this.fireTimer);
 
-    // Cap visual streams for smooth 60 FPS while preserving exact total squad DPS
     const visualStreams = Math.min(
       GAME_CONSTANTS.maxVisualStreams,
       Math.max(1, Math.ceil(Math.sqrt(this.squadCount)))
     );
 
-    // Mild diminishing curve at gigantic squad counts so gameplay stays readable & balanced
     const effectiveSquadPower =
-      this.squadCount <= 25
-        ? this.squadCount
-        : 25 + (this.squadCount - 25) * 0.72;
+      this.squadCount <= 25 ? this.squadCount : 25 + (this.squadCount - 25) * 0.72;
 
     const totalVolleyDamage = w.damage * dmgMult * effectiveSquadPower;
     const pelletsTotal = visualStreams * w.pellets;
@@ -506,17 +503,20 @@ export class GameEngine {
             weaponId: w.id,
             x: originX,
             z: originZ,
-            vx: spreadOffset * 1.4,
+            vx: spreadOffset * 1.35,
             vz: w.projectileSpeed,
             damage: dmgPerProjectile,
-            color: this.powerups.overdrive > 0 ? '#ffdd59' : w.color,
-            glow: this.powerups.overdrive > 0 ? '#ffb703' : w.glow,
+            color: this.powerups.overdrive > 0 ? '#facc15' : w.color,
+            glow: this.powerups.overdrive > 0 ? '#fde047' : w.glow,
             splashRadius: Math.max(
               w.splashRadius,
               this.powerups.explosive > 0 ? POWERUPS.explosive.splashRadius : 0
             ),
-            explosive: this.powerups.explosive > 0,
+            explosive: this.powerups.explosive > 0 || w.id === 'grenade',
             slowFactor: w.slowFactor,
+            pierceLeft: w.pierceCount || 0,
+            chainCount: w.chainCount || 0,
+            chainRadius: w.chainRadius || 0,
             hitIds: new Set(),
           });
         }
@@ -530,13 +530,12 @@ export class GameEngine {
       x: originX,
       zStart: originZ,
       zEnd: 1.0,
-      color: this.powerups.overdrive > 0 ? '#ffe066' : WEAPONS.laser.color,
+      color: this.powerups.overdrive > 0 ? '#fde047' : WEAPONS.laser.color,
       glow: WEAPONS.laser.glow,
       life: 0.14,
       maxLife: 0.14,
     });
 
-    // Hit all enemies in column
     for (const e of this.enemies) {
       if (e.dead || e.z < originZ || e.z > 1.02) continue;
       if (Math.abs(e.x - originX) <= e.radius + beamWidth) {
@@ -544,7 +543,6 @@ export class GameEngine {
       }
     }
 
-    // Hit barricades in column
     for (const b of this.barricades) {
       if (b.destroyed || b.z < originZ || b.z > 1.02) continue;
       if (Math.abs(b.x - originX) <= b.width * 0.5 + beamWidth * 0.5) {
@@ -552,7 +550,6 @@ export class GameEngine {
       }
     }
 
-    // Hit shootable gates in column (once per shot)
     for (const g of this.gates) {
       if (g.triggered || g.z < originZ || g.z > 0.96) continue;
       if (Math.abs(g.x - originX) <= g.width * 0.5 + 0.02) {
@@ -560,9 +557,40 @@ export class GameEngine {
       }
     }
 
-    // Hit boss if in column
     if (this.boss && !this.boss.dead && Math.abs(this.boss.x - originX) <= this.boss.radius + beamWidth) {
       this._damageBoss(damage, 1, this.powerups.explosive > 0);
+    }
+  }
+
+  _chainLightning(originEnemy, dmg, maxJumps, radius) {
+    const visited = new Set([originEnemy.id]);
+    let curr = originEnemy;
+
+    for (let j = 0; j < maxJumps; j++) {
+      let best = null;
+      let bestDist = radius;
+
+      for (const cand of this.enemies) {
+        if (cand.dead || visited.has(cand.id)) continue;
+        const d = Math.hypot(cand.x - curr.x, (cand.z - curr.z) * 1.9);
+        if (d < bestDist) {
+          bestDist = d;
+          best = cand;
+        }
+      }
+
+      if (!best) break;
+      visited.add(best.id);
+      this.lightningArcs.push({
+        x1: curr.x,
+        z1: curr.z,
+        x2: best.x,
+        z2: best.z,
+        life: 0.14,
+        maxLife: 0.14,
+      });
+      this._damageEnemy(best, dmg * 0.68, 0.85, false);
+      curr = best;
     }
   }
 
@@ -572,7 +600,7 @@ export class GameEngine {
       return;
     }
 
-    this.droneAngle += dt * 3.4;
+    this.droneAngle += dt * 3.1;
     this.dronePos.x = this.playerX + Math.sin(this.droneAngle) * 0.18;
     this.dronePos.z = 0.06 + Math.cos(this.droneAngle * 0.7) * 0.02;
 
@@ -586,7 +614,6 @@ export class GameEngine {
     if (this.droneFireTimer < 1) return;
     this.droneFireTimer -= 1;
 
-    // Pick closest threat (enemy, boss, or barricade)
     let target = null;
     let bestZ = 999;
 
@@ -647,14 +674,26 @@ export class GameEngine {
 
       // Check Enemies
       for (const e of this.enemies) {
-        if (e.dead) continue;
+        if (e.dead || b.hitIds.has(e.id)) continue;
         if (Math.abs(b.z - e.z) < 0.06 && Math.abs(b.x - e.x) < e.radius + 0.045) {
+          b.hitIds.add(e.id);
           this._damageEnemy(e, b.damage, b.slowFactor, b.explosive);
           if (b.splashRadius > 0) {
             this._applySplash(b.x, b.z, b.splashRadius, b.damage * 0.65, b.color, b.slowFactor, e.id);
+            if (b.weaponId === 'grenade') {
+              this.sound.playExplosion(false);
+              this._addShake(0.1, 3.5);
+            }
           }
-          consumed = true;
-          break;
+          if (b.chainCount > 0) {
+            this._chainLightning(e, b.damage, b.chainCount, b.chainRadius);
+          }
+          if (b.pierceLeft > 0) {
+            b.pierceLeft -= 1;
+          } else {
+            consumed = true;
+            break;
+          }
         }
       }
       if (consumed) {
@@ -663,11 +702,12 @@ export class GameEngine {
       }
 
       // Check Boss
-      if (this.boss && !this.boss.dead) {
+      if (this.boss && !this.boss.dead && !b.hitIds.has(-100)) {
         if (
           Math.abs(b.z - this.boss.z) < 0.08 &&
           Math.abs(b.x - this.boss.x) < this.boss.radius + 0.05
         ) {
+          b.hitIds.add(-100);
           this._damageBoss(b.damage, b.slowFactor, b.explosive);
           if (b.splashRadius > 0) {
             this._spawnRing(b.x, b.z, b.splashRadius * 0.85, b.color);
@@ -677,16 +717,21 @@ export class GameEngine {
         }
       }
 
-      // Check Barricades
+      // Check Barricades / Supply Crates
       for (const bar of this.barricades) {
-        if (bar.destroyed) continue;
+        if (bar.destroyed || b.hitIds.has(bar.id)) continue;
         if (Math.abs(b.z - bar.z) < 0.055 && Math.abs(b.x - bar.x) < bar.width * 0.5) {
+          b.hitIds.add(bar.id);
           this._damageBarricade(bar, b.damage);
           if (b.splashRadius > 0) {
             this._spawnRing(b.x, b.z, b.splashRadius * 0.65, b.color);
           }
-          consumed = true;
-          break;
+          if (b.pierceLeft > 0) {
+            b.pierceLeft -= 1;
+          } else {
+            consumed = true;
+            break;
+          }
         }
       }
       if (consumed) {
@@ -696,10 +741,11 @@ export class GameEngine {
 
       // Check Shootable Math Gates
       for (const g of this.gates) {
-        if (g.triggered || g.z > 0.96) continue;
+        if (g.triggered || g.z > 0.96 || b.hitIds.has(g.id)) continue;
         if (Math.abs(b.z - g.z) < 0.05 && Math.abs(b.x - g.x) < g.width * 0.5) {
           const wasShootable = this._hitGate(g, b.damage);
           if (wasShootable) {
+            b.hitIds.add(g.id);
             consumed = true;
             break;
           }
@@ -727,7 +773,7 @@ export class GameEngine {
       const rowId = this.nextId++;
       const count = ev.gates.length;
       const layouts = {
-        single: [{ x: 0, width: 1.15 }],
+        single: [{ x: 0, width: 1.06 }],
         split2: [
           { x: -0.47, width: 0.86 },
           { x: 0.47, width: 0.86 },
@@ -753,8 +799,13 @@ export class GameEngine {
           weaponId: gDef.weaponId || null,
           powerupId: gDef.powerupId || null,
           x: slot.x,
-          width: slot.width,
+          baseX: slot.x,
+          width: gDef.moving ? 0.72 : slot.width,
           z: 1.04,
+          moving: Boolean(gDef.moving),
+          moveAmp: gDef.moveAmp || 0.32,
+          moveFreq: gDef.moveFreq || 1.4,
+          age: 0,
           hitAccum: 0,
           hitsPerPoint: Math.max(12, Math.round(16 * Math.pow(this.stageConfig.hpScale, 0.45))),
           flashTimer: 0,
@@ -765,16 +816,16 @@ export class GameEngine {
     } else if (ev.type === 'wave') {
       for (let i = 0; i < ev.count; i++) {
         const typeId = ev.enemyTypes[i % ev.enemyTypes.length];
-        let x = (Math.random() - 0.5) * 1.48;
+        let x = (Math.random() - 0.5) * 1.44;
         let zOffset = Math.random() * 0.24;
 
         if (ev.formation === 'columns') {
           const lane = (i % 3) - 1;
-          x = lane * 0.55 + (Math.random() - 0.5) * 0.18;
-          zOffset = Math.floor(i / 3) * 0.065;
+          x = lane * 0.54 + (Math.random() - 0.5) * 0.16;
+          zOffset = Math.floor(i / 3) * 0.07;
         } else if (ev.formation === 'vshape') {
           const spread = (i / Math.max(1, ev.count - 1)) * 2 - 1;
-          x = spread * 0.72;
+          x = spread * 0.7;
           zOffset = Math.abs(spread) * 0.16;
         }
         this._spawnEnemy(typeId, x, 1.04 + zOffset);
@@ -794,6 +845,7 @@ export class GameEngine {
           maxHp: lane.hp,
           flashTimer: 0,
           destroyed: false,
+          isCrate: false,
           reward: lane.reward,
         });
         this.rewards.push({
@@ -803,7 +855,48 @@ export class GameEngine {
           z: 1.09,
           reward: lane.reward,
           collected: false,
+          isCoinToken: false,
           bobPhase: i * 1.8,
+        });
+      }
+    } else if (ev.type === 'supplyCrate') {
+      const barId = this.nextId++;
+      this.barricades.push({
+        id: barId,
+        x: ev.x,
+        width: 0.52,
+        z: 1.04,
+        hp: ev.hp,
+        maxHp: ev.hp,
+        flashTimer: 0,
+        destroyed: false,
+        isCrate: true,
+        reward: ev.reward,
+      });
+      this.rewards.push({
+        id: this.nextId++,
+        barricadeId: barId,
+        x: ev.x,
+        z: 1.09,
+        reward: ev.reward,
+        collected: false,
+        isCoinToken: false,
+        bobPhase: 0.5,
+      });
+    } else if (ev.type === 'coinLine') {
+      const count = ev.count || 6;
+      for (let i = 0; i < count; i++) {
+        const frac = i / Math.max(1, count - 1);
+        const x = Math.sin(frac * Math.PI * 1.4) * (ev.amplitude || 0.45) * (ev.direction || 1);
+        this.rewards.push({
+          id: this.nextId++,
+          barricadeId: null,
+          x,
+          z: 1.04 + i * 0.075,
+          reward: { type: 'coins', amount: ev.coinValue || 10 },
+          collected: false,
+          isCoinToken: true,
+          bobPhase: i * 0.65,
         });
       }
     }
@@ -816,7 +909,7 @@ export class GameEngine {
       id: this.nextId++,
       typeId: def.id,
       x: Math.max(-0.82, Math.min(0.82, x)),
-      baseX: Math.max(-0.76, Math.min(0.76, x)),
+      baseX: Math.max(-0.74, Math.min(0.74, x)),
       z,
       hp,
       maxHp: hp,
@@ -836,7 +929,7 @@ export class GameEngine {
     const isShootable = g.kind === 'math' || (g.kind === 'gold' && g.op === 'add');
     if (!isShootable) return false;
 
-    g.flashTimer = 0.09;
+    g.flashTimer = 0.085;
     g.hitAccum += dmg;
 
     let ticked = false;
@@ -853,11 +946,11 @@ export class GameEngine {
     }
 
     if (ticked) {
-      g.popScale = flipped ? 1.32 : 1.15;
+      g.popScale = flipped ? 1.26 : 1.12;
       this.sound.playGateTick(g.value, flipped);
-      this._spawnParticles(g.x, g.z, flipped ? '#2ed573' : '#ffffff', flipped ? 14 : 4);
+      this._spawnParticles(g.x, g.z, flipped ? '#10b981' : '#ffffff', flipped ? 12 : 4);
       if (flipped) {
-        this._spawnFloatingText(g.x, g.z, 'FLIPPED +!', '#2ed573', 1.25);
+        this._spawnFloatingText(g.x, g.z, 'FLIPPED +', '#34d399', 1.2);
       }
     }
     return true;
@@ -867,11 +960,14 @@ export class GameEngine {
     const speed = GAME_CONSTANTS.baseScrollSpeed * this.stageConfig.speedScale;
     for (let i = this.gates.length - 1; i >= 0; i--) {
       const g = this.gates[i];
+      g.age += dt;
       g.z -= speed * dt;
+      if (g.moving) {
+        g.x = g.baseX + Math.sin(g.age * g.moveFreq) * g.moveAmp;
+      }
       if (g.flashTimer > 0) g.flashTimer = Math.max(0, g.flashTimer - dt);
       if (g.popScale > 1) g.popScale = Math.max(1, g.popScale - dt * 1.9);
 
-      // Check player pass-through
       if (!g.triggered && g.z <= 0.03 && g.z >= -0.06) {
         if (Math.abs(this.playerX - g.x) <= g.width * 0.5 + 0.08) {
           if (!this.resolvedGateRows.has(g.rowId)) {
@@ -893,8 +989,8 @@ export class GameEngine {
       this.weaponId = g.weaponId;
       const w = WEAPONS[g.weaponId];
       this.sound.playWeaponSwap();
-      this._spawnParticles(this.playerX, 0.02, '#00f5ff', 18);
-      this._spawnFloatingText(this.playerX, 0.06, `${w.icon} ${w.shortName}!`, '#00f5ff', 1.35);
+      this._spawnParticles(this.playerX, 0.02, w.color, 16);
+      this._spawnFloatingText(this.playerX, 0.06, `${w.shortName}`, w.glow, 1.3);
       this.onEvent('hudUpdate');
       return;
     }
@@ -904,26 +1000,46 @@ export class GameEngine {
       return;
     }
 
-    // Math or Gold Multiplier gate
+    if (g.kind === 'mystery') {
+      const roll = Math.random();
+      if (roll < 0.42 && g.weaponId) {
+        this.weaponId = g.weaponId;
+        const w = WEAPONS[g.weaponId];
+        this.sound.playWeaponSwap();
+        this._spawnParticles(this.playerX, 0.02, '#a855f7', 18);
+        this._spawnFloatingText(this.playerX, 0.06, `? ${w.shortName}`, '#e879f9', 1.3);
+      } else if (roll < 0.78 && g.powerupId) {
+        this._grantPowerup(g.powerupId);
+      } else {
+        const bonus = 8;
+        this.squadCount = Math.min(GAME_CONSTANTS.maxSquadSize, this.squadCount + bonus);
+        this.sound.playGatePass(true);
+        this._spawnParticles(this.playerX, 0.02, '#34d399', 18);
+        this._spawnFloatingText(this.playerX, 0.06, `+${bonus} REINFORCE`, '#34d399', 1.3);
+      }
+      this.onEvent('hudUpdate');
+      return;
+    }
+
     const before = this.squadCount;
     if (g.op === 'mul') {
       this.squadCount = Math.min(GAME_CONSTANTS.maxSquadSize, Math.round(this.squadCount * g.value));
       const delta = this.squadCount - before;
       this.sound.playGatePass(true);
-      this._spawnParticles(this.playerX, 0.02, '#ffdd59', 22);
-      this._spawnFloatingText(this.playerX, 0.06, `×${g.value} (+${delta})`, '#ffdd59', 1.4);
+      this._spawnParticles(this.playerX, 0.02, '#facc15', 20);
+      this._spawnFloatingText(this.playerX, 0.06, `×${g.value} (+${delta})`, '#fde047', 1.35);
     } else {
       const val = g.value;
       if (val >= 0) {
         this.squadCount = Math.min(GAME_CONSTANTS.maxSquadSize, this.squadCount + val);
         this.sound.playGatePass(true);
-        this._spawnParticles(this.playerX, 0.02, '#2ed573', 16);
-        this._spawnFloatingText(this.playerX, 0.06, `+${val} SQUAD`, '#2ed573', 1.25);
+        this._spawnParticles(this.playerX, 0.02, '#10b981', 14);
+        this._spawnFloatingText(this.playerX, 0.06, `+${val} SQUAD`, '#34d399', 1.22);
       } else {
         const loss = Math.abs(val);
         this._damageSquad(loss, false);
         this.sound.playGatePass(false);
-        this._spawnFloatingText(this.playerX, 0.06, `${val} SQUAD`, '#ff4757', 1.25);
+        this._spawnFloatingText(this.playerX, 0.06, `${val} SQUAD`, '#f87171', 1.22);
       }
     }
     this.onEvent('hudUpdate');
@@ -937,8 +1053,8 @@ export class GameEngine {
       this.powerups.shieldHits = cfg.maxHits;
     }
     this.sound.playPowerup();
-    this._spawnParticles(this.playerX, 0.03, cfg.color, 20);
-    this._spawnFloatingText(this.playerX, 0.07, `${cfg.icon} ${cfg.shortName}!`, cfg.color, 1.3);
+    this._spawnParticles(this.playerX, 0.03, cfg.color, 18);
+    this._spawnFloatingText(this.playerX, 0.07, `${cfg.shortName}`, cfg.glow, 1.28);
     this.onEvent('hudUpdate');
   }
 
@@ -948,18 +1064,18 @@ export class GameEngine {
     bar.flashTimer = 0.07;
     this.sound.playEnemyHit();
 
-    if (Math.random() < 0.35) {
-      this._spawnFloatingText(bar.x + (Math.random() - 0.5) * 0.16, bar.z, `-${Math.ceil(dmg)}`, '#ffeaa7', 0.82);
+    if (Math.random() < 0.3) {
+      this._spawnFloatingText(bar.x + (Math.random() - 0.5) * 0.14, bar.z, `-${Math.ceil(dmg)}`, '#fde68a', 0.8);
     }
 
     if (bar.hp <= 0) {
       bar.hp = 0;
       bar.destroyed = true;
       this.sound.playExplosion(false);
-      this._addShake(0.22, 7);
-      this._spawnParticles(bar.x, bar.z, '#ffa502', 18);
-      this._spawnParticles(bar.x, bar.z, '#747d8c', 12);
-      this._spawnFloatingText(bar.x, bar.z + 0.02, 'BREACHED!', '#ffdd59', 1.15);
+      this._addShake(0.18, 6);
+      this._spawnParticles(bar.x, bar.z, bar.isCrate ? '#38bdf8' : '#f59e0b', 16);
+      this._spawnParticles(bar.x, bar.z, '#94a3b8', 10);
+      this._spawnFloatingText(bar.x, bar.z + 0.02, bar.isCrate ? 'CRATE OPEN' : 'BREACHED', '#fde047', 1.12);
     }
   }
 
@@ -973,10 +1089,10 @@ export class GameEngine {
       if (!bar.destroyed && bar.z <= 0.04 && bar.z >= -0.05) {
         if (Math.abs(this.playerX - bar.x) <= bar.width * 0.5 + 0.05) {
           bar.destroyed = true;
-          this._addShake(0.28, 9);
+          this._addShake(0.24, 8);
           this.sound.playExplosion(false);
-          this._spawnParticles(bar.x, bar.z, '#ff6348', 16);
-          const loss = Math.max(2, Math.min(8, Math.ceil(this.squadCount * 0.22)));
+          this._spawnParticles(bar.x, bar.z, '#ef4444', 14);
+          const loss = Math.max(2, Math.min(8, Math.ceil(this.squadCount * 0.2)));
           this._damageSquad(loss, true);
         }
       }
@@ -989,22 +1105,34 @@ export class GameEngine {
 
   _updateRewards(dt) {
     const speed = GAME_CONSTANTS.baseScrollSpeed * this.stageConfig.speedScale;
+    const magnetOn = this.powerups.magnet > 0;
+
     for (let i = this.rewards.length - 1; i >= 0; i--) {
       const r = this.rewards[i];
       r.z -= speed * dt;
 
+      // Magnet Surge gently pulls loose coins & unblocked loot horizontally toward the squad
+      if (magnetOn && r.z < 0.45 && r.z > -0.02) {
+        const blocked =
+          r.barricadeId && this.barricades.some((b) => b.id === r.barricadeId && !b.destroyed);
+        if (!blocked) {
+          r.x += (this.playerX - r.x) * Math.min(1, dt * 6.5);
+        }
+      }
+
       if (!r.collected && r.z <= 0.05 && r.z >= -0.06) {
-        if (Math.abs(this.playerX - r.x) <= 0.34) {
+        const pickupW = r.isCoinToken ? 0.24 : 0.34;
+        if (Math.abs(this.playerX - r.x) <= pickupW) {
           r.collected = true;
           const rw = r.reward;
           if (rw.type === 'coins') {
-            this._awardCoins(rw.amount, r.x, 0.04);
+            this._awardCoins(rw.amount, r.x, 0.04, !r.isCoinToken);
           } else if (rw.type === 'weapon') {
             this.weaponId = rw.weaponId;
             const w = WEAPONS[rw.weaponId];
             this.sound.playWeaponSwap();
-            this._spawnParticles(r.x, 0.04, '#00f5ff', 18);
-            this._spawnFloatingText(r.x, 0.07, `${w.icon} ${w.shortName}!`, '#00f5ff', 1.3);
+            this._spawnParticles(r.x, 0.04, w.color, 16);
+            this._spawnFloatingText(r.x, 0.07, `${w.shortName}`, w.glow, 1.28);
           } else if (rw.type === 'powerup') {
             this._grantPowerup(rw.powerupId);
           }
@@ -1021,35 +1149,35 @@ export class GameEngine {
   _damageEnemy(e, dmg, slowFactor = 1, explosive = false) {
     if (e.dead) return;
     e.hp -= dmg;
-    e.flashTimer = 0.085;
+    e.flashTimer = 0.08;
     if (slowFactor < 1) {
       e.chillTimer = 2.6;
     }
 
     this.sound.playEnemyHit();
 
-    if (Math.random() < 0.42 || e.hp <= 0) {
+    if (Math.random() < 0.36 || e.hp <= 0) {
       this._spawnFloatingText(
-        e.x + (Math.random() - 0.5) * 0.09,
+        e.x + (Math.random() - 0.5) * 0.08,
         e.z + 0.02,
         `${Math.ceil(dmg)}`,
-        slowFactor < 1 ? '#81ecec' : '#ffffff',
-        e.typeId === 'brute' ? 1.0 : 0.85
+        slowFactor < 1 ? '#67e8f9' : '#f8fafc',
+        e.typeId === 'brute' ? 0.96 : 0.82
       );
     }
 
     if (explosive) {
-      this._spawnParticles(e.x, e.z, '#ff6348', 5);
+      this._spawnParticles(e.x, e.z, '#f97316', 5);
     }
 
     if (e.hp <= 0) {
       e.dead = true;
       this.kills++;
       const def = ENEMIES[e.typeId];
-      this._spawnParticles(e.x, e.z, def.bodyColor, e.typeId === 'brute' ? 18 : 9);
-      this._awardCoins(e.coins, e.x, e.z, e.typeId === 'brute');
+      this._spawnParticles(e.x, e.z, def.bodyColor, e.typeId === 'brute' || e.typeId === 'rioter' ? 14 : 8);
+      this._awardCoins(e.coins, e.x, e.z, e.typeId === 'brute' || e.typeId === 'rioter');
       if (e.typeId === 'brute') {
-        this._addShake(0.16, 5);
+        this._addShake(0.14, 4.5);
         this.sound.playExplosion(false);
       }
     }
@@ -1067,34 +1195,32 @@ export class GameEngine {
       if (e.flashTimer > 0) e.flashTimer = Math.max(0, e.flashTimer - dt);
       if (e.chillTimer > 0) e.chillTimer = Math.max(0, e.chillTimer - dt);
 
-      const speedMult = e.chillTimer > 0 ? 0.52 : 1.0;
+      const speedMult = e.chillTimer > 0 ? 0.5 : 1.0;
       e.z -= e.speed * speedMult * dt;
 
-      if (e.typeId === 'sprinter') {
-        const def = ENEMIES.sprinter;
+      if (e.typeId === 'sprinter' || e.typeId === 'crawler') {
+        const def = ENEMIES[e.typeId];
         e.x = Math.max(
           -0.82,
           Math.min(0.82, e.baseX + Math.sin(e.age * def.zigzagFreq + e.phase) * def.zigzagAmp)
         );
       } else if (e.z < 0.42) {
-        // Zombies gently home toward the squad at close range
         const dx = this.playerX - e.x;
-        e.x += Math.sign(dx) * Math.min(Math.abs(dx), 0.28 * speedMult * dt);
+        e.x += Math.sign(dx) * Math.min(Math.abs(dx), 0.22 * speedMult * dt);
       }
 
-      // Collision with player squad
       if (e.z <= 0.05 && e.z >= -0.05) {
         const squadWidth = 0.08 + Math.min(0.24, Math.sqrt(this.squadCount) * 0.035);
         if (Math.abs(e.x - this.playerX) <= e.radius + squadWidth) {
           e.dead = true;
           if (e.typeId === 'bomber') {
             this.sound.playExplosion(false);
-            this._addShake(0.25, 8);
-            this._spawnRing(e.x, e.z, ENEMIES.bomber.blastRadius, '#a3cb38');
-            this._spawnParticles(e.x, e.z, '#eaff00', 18);
-            this._spawnFloatingText(e.x, 0.05, 'TOXIC POP!', '#eaff00', 1.2);
+            this._addShake(0.22, 7);
+            this._spawnRing(e.x, e.z, ENEMIES.bomber.blastRadius, '#84cc16');
+            this._spawnParticles(e.x, e.z, '#bef264', 16);
+            this._spawnFloatingText(e.x, 0.05, 'TOXIC BLAST', '#bef264', 1.15);
           } else {
-            this._spawnParticles(e.x, e.z, ENEMIES[e.typeId].bodyColor, 10);
+            this._spawnParticles(e.x, e.z, ENEMIES[e.typeId].bodyColor, 9);
           }
           this._damageSquad(e.damage, true);
           this.enemies.splice(i, 1);
@@ -1112,7 +1238,7 @@ export class GameEngine {
     this.bossTriggered = true;
     this.bossBannerTimer = 2.4;
     this.sound.playBossRoar();
-    this._addShake(0.45, 10);
+    this._addShake(0.4, 9);
 
     const bDef = this.stageConfig.boss;
     this.boss = {
@@ -1127,10 +1253,10 @@ export class GameEngine {
       accentColor: bDef.accentColor,
       x: 0,
       z: 1.05,
-      targetZ: 0.50,
+      targetZ: 0.52,
       radius: 0.25,
       age: 0,
-      attackTimer: 2.0,
+      attackTimer: 2.2,
       attackInterval: bDef.attackInterval,
       attackCount: 0,
       flashTimer: 0,
@@ -1139,30 +1265,30 @@ export class GameEngine {
       dead: false,
     };
 
-    this.bossHelperTimer = 4.5;
+    this.bossHelperTimer = 5.2;
     this.onEvent('bossIncoming', this.boss);
   }
 
   _damageBoss(dmg, slowFactor = 1, explosive = false) {
     if (!this.boss || this.boss.dead) return;
     this.boss.hp -= dmg;
-    this.boss.flashTimer = 0.075;
+    this.boss.flashTimer = 0.07;
     if (slowFactor < 1) {
       this.boss.chillTimer = 2.0;
     }
 
-    if (Math.random() < 0.35) {
+    if (Math.random() < 0.32) {
       this._spawnFloatingText(
         this.boss.x + (Math.random() - 0.5) * 0.28,
         this.boss.z + 0.03,
         `${Math.ceil(dmg)}`,
-        slowFactor < 1 ? '#81ecec' : '#ffdd59',
-        1.05
+        slowFactor < 1 ? '#67e8f9' : '#fde047',
+        1.0
       );
     }
 
-    if (explosive && Math.random() < 0.4) {
-      this._spawnParticles(this.boss.x, this.boss.z, '#ff6348', 6);
+    if (explosive && Math.random() < 0.35) {
+      this._spawnParticles(this.boss.x, this.boss.z, '#f97316', 5);
     }
 
     if (this.boss.hp <= 0) {
@@ -1172,7 +1298,7 @@ export class GameEngine {
       this.telegraphs = [];
       this.bossHazards = [];
       this.enemies = [];
-      this._addShake(0.65, 14);
+      this._addShake(0.55, 12);
       this.sound.playExplosion(true);
       this.sound.playVictory();
 
@@ -1180,12 +1306,12 @@ export class GameEngine {
         this._spawnParticles(
           this.boss.x + (Math.random() - 0.5) * 0.4,
           this.boss.z + (Math.random() - 0.5) * 0.1,
-          k % 2 === 0 ? '#ffdd59' : this.boss.primaryColor,
-          16
+          k % 2 === 0 ? '#facc15' : this.boss.primaryColor,
+          15
         );
       }
       this._awardCoins(this.boss.coinReward, this.boss.x, this.boss.z, true);
-      this._spawnFloatingText(this.boss.x, this.boss.z, 'BOSS DEFEATED!', '#ffdd59', 1.55);
+      this._spawnFloatingText(this.boss.x, this.boss.z, 'TARGET ELIMINATED', '#fde047', 1.45);
       this.victoryDelayTimer = 1.35;
       this.onEvent('hudUpdate');
     }
@@ -1200,33 +1326,33 @@ export class GameEngine {
     if (b.chillTimer > 0) b.chillTimer = Math.max(0, b.chillTimer - dt);
     if (b.slamAnim > 0) b.slamAnim = Math.max(0, b.slamAnim - dt);
 
-    const speedMult = b.chillTimer > 0 ? 0.62 : 1.0;
+    const speedMult = b.chillTimer > 0 ? 0.6 : 1.0;
 
-    // March down to fighting distance
     if (b.z > b.targetZ) {
-      b.z = Math.max(b.targetZ, b.z - 0.22 * dt);
+      b.z = Math.max(b.targetZ, b.z - 0.17 * dt);
     } else {
-      // Menacing lateral sway
-      b.x = Math.sin(b.age * 1.15 * speedMult) * 0.42;
+      b.x = Math.sin(b.age * 0.95 * speedMult) * 0.4;
     }
 
-    // Periodic helper gate or power-up drop during prolonged boss battles
     this.bossHelperTimer -= dt;
     if (this.bossHelperTimer <= 0) {
-      this.bossHelperTimer = 6.2;
+      this.bossHelperTimer = 6.8;
       const laneX = [-0.55, 0, 0.55][Math.floor(Math.random() * 3)];
-      const pUp = ['overdrive', 'shield', 'drone', 'explosive'][Math.floor(Math.random() * 4)];
+      const pUp = ['overdrive', 'shield', 'drone', 'explosive', 'magnet'][Math.floor(Math.random() * 5)];
       this.gates.push({
         id: this.nextId++,
         rowId: this.nextId++,
-        kind: Math.random() < 0.5 ? 'powerup' : 'math',
+        kind: Math.random() < 0.52 ? 'powerup' : 'math',
         op: 'add',
         value: 3,
         maxAdd: 12,
         powerupId: pUp,
         x: laneX,
+        baseX: laneX,
         width: 0.56,
         z: 0.92,
+        moving: false,
+        age: 0,
         hitAccum: 0,
         hitsPerPoint: 20,
         flashTimer: 0,
@@ -1235,7 +1361,6 @@ export class GameEngine {
       });
     }
 
-    // Telegraphed attacks once boss arrives
     if (b.z <= b.targetZ + 0.04) {
       b.attackTimer -= dt * speedMult;
       if (b.attackTimer <= 0) {
@@ -1248,22 +1373,43 @@ export class GameEngine {
 
   _startBossAttack(boss) {
     const laneXs = [-0.63, 0, 0.63];
-    if (boss.attackCount > 0 && boss.attackCount % 3 === 0) {
+    const pattern = boss.attackCount > 0 ? boss.attackCount % 4 : 1;
+
+    if (pattern === 0) {
       // Summon flank minions
       this.sound.playBossRoar();
       boss.slamAnim = 0.45;
       const mix = this.stageConfig.enemyMix;
       for (let i = 0; i < 4; i++) {
-        const lane = i < 2 ? -0.62 : 0.62;
-        this._spawnEnemy(mix[i % mix.length], lane + (Math.random() - 0.5) * 0.2, boss.z + 0.04 + i * 0.03);
+        const lane = i < 2 ? -0.6 : 0.6;
+        this._spawnEnemy(mix[i % mix.length], lane + (Math.random() - 0.5) * 0.18, boss.z + 0.04 + i * 0.04);
+      }
+    } else if (pattern === 2) {
+      // Staggered Orb Barrage across 2 lanes with clean dodge rhythm
+      this.sound.playBossTelegraph();
+      boss.slamAnim = 0.35;
+      const safe = Math.floor(Math.random() * 3);
+      let idx = 0;
+      for (let l = 0; l < 3; l++) {
+        if (l === safe) continue;
+        this.bossHazards.push({
+          id: this.nextId++,
+          x: laneXs[l],
+          width: 0.36,
+          z: boss.z + idx * 0.14,
+          speed: 0.44 * this.stageConfig.speedScale,
+          color: boss.accentColor,
+          isOrb: true,
+          hit: false,
+        });
+        idx++;
       }
     } else {
-      // Telegraphed 1- or 2-lane shockwave slam (always leaving at least 1 safe lane)
+      // Telegraphed Lane Slam (calmer 1.55s telegraph so dodging feels fair and crisp)
       const safeLaneIdx = Math.floor(Math.random() * 3);
       const dangerLanes = [0, 1, 2].filter((idx) => idx !== safeLaneIdx);
-      // On stages 1-2, mostly 1 danger lane for gentler onboarding
       const chosen =
-        this.stageConfig.stageNumber <= 2 && Math.random() < 0.55
+        this.stageConfig.stageNumber <= 3 && Math.random() < 0.55
           ? [dangerLanes[Math.floor(Math.random() * dangerLanes.length)]]
           : dangerLanes;
 
@@ -1273,8 +1419,8 @@ export class GameEngine {
           id: this.nextId++,
           x: laneXs[idx],
           width: 0.56,
-          timer: 1.25,
-          maxTimer: 1.25,
+          timer: 1.55,
+          maxTimer: 1.55,
           color: boss.secondaryColor,
         });
       }
@@ -1282,7 +1428,6 @@ export class GameEngine {
   }
 
   _updateBossHazards(dt) {
-    // Update telegraphs -> launch shockwave hazard when timer expires
     for (let i = this.telegraphs.length - 1; i >= 0; i--) {
       const tg = this.telegraphs[i];
       tg.timer -= dt;
@@ -1290,22 +1435,22 @@ export class GameEngine {
         this.telegraphs.splice(i, 1);
         if (this.boss && !this.boss.dead) {
           this.boss.slamAnim = 0.35;
-          this._addShake(0.24, 8);
+          this._addShake(0.2, 7);
           this.sound.playExplosion(false);
           this.bossHazards.push({
             id: this.nextId++,
             x: tg.x,
             width: tg.width * 0.85,
             z: this.boss.z,
-            speed: 0.72 * this.stageConfig.speedScale,
+            speed: 0.54 * this.stageConfig.speedScale,
             color: tg.color,
+            isOrb: false,
             hit: false,
           });
         }
       }
     }
 
-    // Move shockwaves toward squad
     for (let i = this.bossHazards.length - 1; i >= 0; i--) {
       const h = this.bossHazards[i];
       h.z -= h.speed * dt;
@@ -1313,9 +1458,9 @@ export class GameEngine {
       if (!h.hit && h.z <= 0.05 && h.z >= -0.05) {
         if (Math.abs(this.playerX - h.x) <= h.width * 0.5 + 0.08) {
           h.hit = true;
-          this._addShake(0.32, 11);
-          this._spawnParticles(h.x, 0.02, h.color, 18);
-          const loss = Math.max(3, Math.min(12, Math.ceil(this.squadCount * 0.25)));
+          this._addShake(0.28, 9);
+          this._spawnParticles(h.x, 0.02, h.color, 16);
+          const loss = Math.max(3, Math.min(11, Math.ceil(this.squadCount * 0.22)));
           this._damageSquad(loss, true);
         }
       }
@@ -1331,8 +1476,8 @@ export class GameEngine {
       this.powerups.shieldHits -= 1;
       this.shieldFlashTimer = 0.22;
       this.sound.playShieldBlock();
-      this._spawnParticles(this.playerX, 0.03, '#00f5ff', 12);
-      this._spawnFloatingText(this.playerX, 0.08, 'SHIELD BLOCK!', '#00f5ff', 1.1);
+      this._spawnParticles(this.playerX, 0.03, '#22d3ee', 12);
+      this._spawnFloatingText(this.playerX, 0.08, 'SHIELDED', '#67e8f9', 1.1);
       if (this.powerups.shieldHits <= 0) {
         this.powerups.shield = 0;
       }
@@ -1341,11 +1486,11 @@ export class GameEngine {
     }
 
     this.squadCount = Math.max(0, this.squadCount - amount);
-    this.damageFlashTimer = 0.18;
-    this._addShake(0.18, 6);
+    this.damageFlashTimer = 0.16;
+    this._addShake(0.16, 5.5);
     this.sound.playSquadHurt();
-    this._spawnParticles(this.playerX, 0.02, '#ff4757', 10);
-    this._spawnFloatingText(this.playerX, 0.06, `-${amount}`, '#ff4757', 1.15);
+    this._spawnParticles(this.playerX, 0.02, '#ef4444', 9);
+    this._spawnFloatingText(this.playerX, 0.06, `-${amount}`, '#f87171', 1.12);
     this.onEvent('hudUpdate');
   }
 
@@ -1354,8 +1499,8 @@ export class GameEngine {
     const total = Math.max(1, Math.round(baseAmount * revMult));
     this.runCoins += total;
     this.sound.playCoin();
-    this._spawnParticles(x, z, '#ffd32a', bigBurst ? 16 : 6);
-    this._spawnFloatingText(x, z + 0.04, `+${total} 🪙`, '#ffd32a', bigBurst ? 1.25 : 0.95);
+    this._spawnParticles(x, z, '#facc15', bigBurst ? 14 : 5);
+    this._spawnFloatingText(x, z + 0.04, `+${total}`, '#fde047', bigBurst ? 1.18 : 0.92);
     this.onEvent('hudUpdate');
   }
 
@@ -1388,16 +1533,16 @@ export class GameEngine {
     const proj = project(x, z);
     for (let i = 0; i < count; i++) {
       const ang = Math.random() * Math.PI * 2;
-      const spd = 45 + Math.random() * 190 * proj.scale;
+      const spd = 42 + Math.random() * 175 * proj.scale;
       this.particles.push({
         sx: proj.sx,
         sy: proj.sy - 12 * proj.scale,
         vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - 65 * proj.scale,
-        size: (3 + Math.random() * 5) * Math.max(0.45, proj.scale),
+        vy: Math.sin(ang) * spd - 58 * proj.scale,
+        size: (2.6 + Math.random() * 4.4) * Math.max(0.45, proj.scale),
         color,
-        life: 0.35 + Math.random() * 0.3,
-        maxLife: 0.65,
+        life: 0.34 + Math.random() * 0.28,
+        maxLife: 0.62,
       });
     }
   }
@@ -1415,7 +1560,7 @@ export class GameEngine {
   }
 
   _spawnFloatingText(x, z, text, color = '#ffffff', scale = 1.0) {
-    if (this.floatingTexts.length > 38) {
+    if (this.floatingTexts.length > 34) {
       this.floatingTexts.shift();
     }
     const proj = project(x, z);
@@ -1441,12 +1586,17 @@ export class GameEngine {
       if (this.beams[i].life <= 0) this.beams.splice(i, 1);
     }
 
+    for (let i = this.lightningArcs.length - 1; i >= 0; i--) {
+      this.lightningArcs[i].life -= dt;
+      if (this.lightningArcs[i].life <= 0) this.lightningArcs.splice(i, 1);
+    }
+
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
       p.life -= dt;
       p.sx += p.vx * dt;
       p.sy += p.vy * dt;
-      p.vy += 320 * dt;
+      p.vy += 300 * dt;
       if (p.life <= 0) this.particles.splice(i, 1);
     }
 
@@ -1458,7 +1608,7 @@ export class GameEngine {
     for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
       const f = this.floatingTexts[i];
       f.life -= dt;
-      f.sy -= 54 * dt;
+      f.sy -= 48 * dt;
       if (f.life <= 0) this.floatingTexts.splice(i, 1);
     }
   }

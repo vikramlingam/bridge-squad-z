@@ -1,10 +1,16 @@
-// Input handling (touch drag, mouse drag, A/D & Arrow keys), HUD updates, menu & upgrade wiring
+// Input handling (touch drag, mouse drag, A/D & Arrow keys), sleek HUD updates, menu & upgrade wiring
 
 import { WEAPONS, POWERUPS, UPGRADES, getUpgradeCost } from './config.js';
-import { getStageConfig } from './levels.js';
+import { STAGES, getStageConfig } from './levels.js';
 import { SoundEngine } from './audio.js';
 import { GameEngine } from './engine.js';
 import { GameRenderer } from './renderer.js';
+
+const SVG_SOUND_ON =
+  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+
+const SVG_SOUND_OFF =
+  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
 
 const canvas = document.getElementById('game-canvas');
 const hudEl = document.getElementById('hud');
@@ -20,7 +26,8 @@ const hudProgressFill = document.getElementById('hud-progress-fill');
 const hudCoins = document.getElementById('hud-coins');
 const hudSquad = document.getElementById('hud-squad');
 const hudPower = document.getElementById('hud-power');
-const hudWeaponIcon = document.getElementById('hud-weapon-icon');
+const hudWeaponPill = document.getElementById('hud-weapon-pill');
+const hudWeaponCode = document.getElementById('hud-weapon-code');
 const hudWeaponName = document.getElementById('hud-weapon-name');
 const powerupBarsEl = document.getElementById('powerup-bars');
 
@@ -56,10 +63,9 @@ const engine = new GameEngine(sound, (eventName) => {
   }
 });
 
-// Expose for local automated verification & inspection
 window.__BRIDGE_SQUAD_Z__ = { engine, sound, renderer };
 
-// ==================== INPUT HANDLING (Touch, Mouse Drag, Keyboard) ====================
+// ==================== INPUT HANDLING ====================
 const keys = { left: false, right: false };
 
 window.addEventListener('keydown', (e) => {
@@ -94,10 +100,9 @@ canvas.addEventListener('pointerdown', (e) => {
   lastClientX = e.clientX;
   canvas.setPointerCapture(e.pointerId);
 
-  // Also gently nudge toward tap point on quick taps
   const rect = canvas.getBoundingClientRect();
   const norm = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-  engine.setTargetX(norm * 0.92);
+  engine.setTargetX(norm * 0.9);
 });
 
 canvas.addEventListener('pointermove', (e) => {
@@ -105,8 +110,7 @@ canvas.addEventListener('pointermove', (e) => {
   const rect = canvas.getBoundingClientRect();
   const dxPx = e.clientX - lastClientX;
   lastClientX = e.clientX;
-  // Responsive 1-finger drag sensitivity
-  const deltaNorm = (dxPx / rect.width) * 2.15;
+  const deltaNorm = (dxPx / rect.width) * 2.05;
   engine.moveByDeltaX(deltaNorm);
 });
 
@@ -204,10 +208,14 @@ document.getElementById('btn-reset-confirm').addEventListener('click', () => {
 });
 
 // ==================== UI RENDERING & SYNC ====================
+function pad2(n) {
+  return String(n).padStart(2, '0');
+}
+
 function syncMuteButtons() {
-  const label = engine.save.muted ? '🔇' : '🔊';
-  btnMenuMute.textContent = label;
-  btnHudMute.textContent = label;
+  const icon = engine.save.muted ? SVG_SOUND_OFF : SVG_SOUND_ON;
+  btnMenuMute.innerHTML = icon;
+  btnHudMute.innerHTML = icon;
 }
 
 function renderMenuUI() {
@@ -215,22 +223,25 @@ function renderMenuUI() {
   menuCoinsEl.textContent = save.coins.toLocaleString();
 
   const stageCfg = getStageConfig(save.selectedStage);
-  menuStageNum.textContent = `STAGE ${stageCfg.stageNumber}`;
+  menuStageNum.textContent =
+    stageCfg.stageNumber <= STAGES.length
+      ? `STAGE ${pad2(stageCfg.stageNumber)} / ${pad2(STAGES.length)}`
+      : `STAGE ${stageCfg.stageNumber} · ENDLESS`;
+
   menuStageName.textContent = stageCfg.cycle > 0 ? `${stageCfg.name} +${stageCfg.cycle}` : stageCfg.name;
-  menuStageSub.textContent = `${stageCfg.subtitle} • Boss: ${stageCfg.boss.name}`;
+  menuStageSub.textContent = `${stageCfg.subtitle} · Boss: ${stageCfg.boss.name}`;
 
   if (stageCfg.stageNumber < save.highestStage) {
-    menuStageStatus.textContent = 'CLEARED ✓';
-  } else if (stageCfg.stageNumber > 8) {
-    menuStageStatus.textContent = 'ENDLESS ∞';
+    menuStageStatus.textContent = 'CLEARED';
+  } else if (stageCfg.stageNumber > STAGES.length) {
+    menuStageStatus.textContent = 'ENDLESS';
   } else {
-    menuStageStatus.textContent = 'CURRENT';
+    menuStageStatus.textContent = 'ACTIVE';
   }
 
   btnStagePrev.disabled = save.selectedStage <= 1;
   btnStageNext.disabled = save.selectedStage >= save.highestStage;
 
-  // Render 4 Upgrade Cards
   upgradeGridEl.innerHTML = '';
   for (const key of ['fireRate', 'damage', 'revenue', 'startSquad']) {
     const cfg = UPGRADES[key];
@@ -244,7 +255,7 @@ function renderMenuUI() {
     card.innerHTML = `
       <div class="upgrade-head">
         <div class="upgrade-title-wrap">
-          <div class="upgrade-icon" style="border: 1.5px solid ${cfg.color}">${cfg.icon}</div>
+          <div class="upgrade-code" style="border-left-color: ${cfg.color}">${cfg.code}</div>
           <div>
             <div class="upgrade-name">${cfg.name}</div>
             <div class="upgrade-val">${cfg.formatValue(lvl)}</div>
@@ -253,7 +264,7 @@ function renderMenuUI() {
         <div class="upgrade-lvl">LV ${lvl}</div>
       </div>
       <button class="upgrade-buy-btn" data-upgrade="${key}" ${canAfford ? '' : 'disabled'}>
-        ${isMax ? 'MAXED' : `🪙 ${cost.toLocaleString()}`}
+        ${isMax ? 'MAX LEVEL' : `<span class="dot coin-dot"></span> ${cost.toLocaleString()}`}
       </button>
     `;
     upgradeGridEl.appendChild(card);
@@ -280,14 +291,14 @@ function syncOverlays() {
   if (st === 'paused') {
     document.getElementById('pause-stage-info').textContent = engine.stageConfig.displayTitle;
   } else if (st === 'victory') {
-    document.getElementById('victory-stage-name').textContent = `${engine.stageConfig.name} Secured!`;
-    document.getElementById('victory-coins').textContent = `+${engine.runCoins.toLocaleString()} 🪙`;
+    document.getElementById('victory-stage-name').textContent = `${engine.stageConfig.name} Cleared`;
+    document.getElementById('victory-coins').textContent = `+${engine.runCoins.toLocaleString()}`;
     document.getElementById('victory-kills').textContent = `${engine.kills}`;
     document.getElementById('victory-squad').textContent = `${engine.squadCount}`;
   } else if (st === 'defeat') {
     const pct = Math.round(engine.progress * 100);
     document.getElementById('defeat-progress').textContent = `Reached ${pct}% of ${engine.stageConfig.name}`;
-    document.getElementById('defeat-coins').textContent = `+${engine.runCoins.toLocaleString()} 🪙`;
+    document.getElementById('defeat-coins').textContent = `+${engine.runCoins.toLocaleString()}`;
     document.getElementById('defeat-kills').textContent = `${engine.kills}`;
   } else if (st === 'menu') {
     renderMenuUI();
@@ -302,7 +313,7 @@ function syncHud() {
   }
 
   const pct = Math.min(100, Math.round(engine.progress * 100));
-  hudStageLabel.textContent = `STAGE ${engine.stageConfig.stageNumber}`;
+  hudStageLabel.textContent = `STAGE ${pad2(engine.stageConfig.stageNumber)}`;
   hudProgressPct.textContent = engine.boss && !engine.boss.dead ? 'BOSS' : `${pct}%`;
   hudProgressFill.style.width = `${pct}%`;
 
@@ -311,10 +322,11 @@ function syncHud() {
   hudPower.textContent = engine.getPowerScore().toLocaleString();
 
   const w = WEAPONS[engine.weaponId] || WEAPONS.rifle;
-  hudWeaponIcon.textContent = w.icon;
+  hudWeaponCode.textContent = w.code;
+  hudWeaponCode.style.color = w.color;
+  hudWeaponPill.style.borderColor = w.color;
   hudWeaponName.textContent = w.shortName;
 
-  // Boss Banner & Boss HP bar
   bossBannerEl.classList.toggle('hidden', engine.bossBannerTimer <= 0);
   if (engine.boss && !engine.boss.dead) {
     bossHudEl.classList.remove('hidden');
@@ -325,18 +337,17 @@ function syncHud() {
     bossHudEl.classList.add('hidden');
   }
 
-  // Active Power-Up Countdown Bars
   const activeHtml = [];
-  for (const key of ['overdrive', 'shield', 'drone', 'explosive']) {
+  for (const key of ['overdrive', 'shield', 'drone', 'explosive', 'magnet']) {
     const rem = engine.powerups[key];
     if (rem > 0) {
       const cfg = POWERUPS[key];
       const pctRem = Math.max(0, Math.min(100, (rem / cfg.duration) * 100));
       const extra = key === 'shield' ? ` (${engine.powerups.shieldHits})` : '';
       activeHtml.push(`
-        <div class="powerup-bar-item" style="border-color: ${cfg.color}">
+        <div class="powerup-bar-item" style="border-left-color: ${cfg.color}">
           <div class="powerup-bar-top">
-            <span>${cfg.icon} ${cfg.shortName}${extra}</span>
+            <span>${cfg.shortName}${extra}</span>
             <span>${rem.toFixed(1)}s</span>
           </div>
           <div class="powerup-bar-track">
@@ -370,7 +381,6 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-// Initial UI setup
 renderMenuUI();
 syncOverlays();
 requestAnimationFrame(frame);
