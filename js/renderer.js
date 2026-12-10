@@ -1,4 +1,4 @@
-// Sleek, minimalist-yet-powerful 2.5D layered bridge renderer for 12 worlds, 10 weapons & 6 enemy types
+// Clean, vibrant, arcade-grade 2.5D bridge renderer for 12 worlds, 10 weapons, 6 enemies & flying coins
 
 import {
   CANVAS_WIDTH,
@@ -7,8 +7,8 @@ import {
   WEAPONS,
   POWERUPS,
   ENEMIES,
-} from './config.js';
-import { project, getSquadSpiralOffsets } from './engine.js';
+} from './config.js?v=3';
+import { project, getSquadSpiralOffsets } from './engine.js?v=3';
 
 export class GameRenderer {
   constructor(canvas) {
@@ -35,44 +35,32 @@ export class GameRenderer {
 
     const pal = engine.stageConfig.palette;
 
-    // 1. Sky, Sun/Planet, Stars, Horizon Silhouettes
     this._drawSkyAndHorizon(ctx, engine, pal);
-
-    // 2. Scrolling Water / Canyon / Magma / Canopy / Space below bridge
     this._drawTerrainBelow(ctx, engine, pal);
-
-    // 3. 2.5D Architectural Bridge Deck, Specular Rails & Stage Structures
     this._drawBridge(ctx, engine, pal);
-
-    // 4. Subtle Atmospheric Horizon Mist for crisp depth
     this._drawHorizonMist(ctx, pal);
-
-    // 5. Boss Lane Telegraphs painted cleanly onto roadway
     this._drawTelegraphs(ctx, engine);
-
-    // 6. Depth-sorted entities (back-to-front by z)
     this._drawEntitiesSorted(ctx, engine);
-
-    // 7. Projectiles, Sniper Trails, Tesla Arcs, Rail Beams, Drone Laser
     this._drawBeamsAndBullets(ctx, engine);
-
-    // 8. Player Squad, Aegis Shield, Magnet Aura, Combat Drone, and Minimalist Squad Badge
     this._drawPlayerSquad(ctx, engine);
-
-    // 9. AoE Shockwave Rings, Particles, Stage Atmosphere, Floating Numbers
     this._drawRingsAndParticles(ctx, engine, pal);
+    this._drawFlyingCoins(ctx, engine);
     this._drawFloatingTexts(ctx, engine);
 
-    // 10. Subtle edge hit vignette
+    // Subtle kill-streak badge in top-right canvas corner when >= 5x
+    if (engine.state === 'playing' && engine.streak >= 5) {
+      this._drawStreakBadge(ctx, engine);
+    }
+
     if (engine.damageFlashTimer > 0) {
-      const alpha = (engine.damageFlashTimer / 0.16) * 0.24;
+      const alpha = (engine.damageFlashTimer / 0.16) * 0.22;
       const vGrad = ctx.createRadialGradient(
         CANVAS_WIDTH * 0.5,
         CANVAS_HEIGHT * 0.5,
         160,
         CANVAS_WIDTH * 0.5,
         CANVAS_HEIGHT * 0.5,
-        560
+        540
       );
       vGrad.addColorStop(0, 'rgba(239, 68, 68, 0)');
       vGrad.addColorStop(1, `rgba(239, 68, 68, ${alpha.toFixed(3)})`);
@@ -83,37 +71,56 @@ export class GameRenderer {
     ctx.restore();
   }
 
+  _drawStreakBadge(ctx, engine) {
+    const x = CANVAS_WIDTH - 68;
+    const y = 132;
+    const pulse = 1 + Math.sin(engine.time * 10) * 0.04;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(pulse, pulse);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 2;
+    this._roundRect(ctx, -50, -16, 100, 32, 16);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#fde047';
+    ctx.font = '800 14px Inter, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${engine.streak}× STREAK`, 0, 1);
+    ctx.restore();
+  }
+
   _drawSkyAndHorizon(ctx, engine, pal) {
     const horizonY = PERSPECTIVE.horizonY;
     const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY + 10);
     skyGrad.addColorStop(0, pal.skyTop);
-    skyGrad.addColorStop(0.56, pal.skyMid);
+    skyGrad.addColorStop(0.55, pal.skyMid);
     skyGrad.addColorStop(1, pal.skyBottom);
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, CANVAS_WIDTH, horizonY + 10);
 
-    // Orbital Starway starfield + glowing Earth atmospheric arc
     if (pal.accentTheme === 'orbital') {
       for (const ap of engine.ambientParticles) {
-        const sy = (ap.y * 0.26) % (horizonY - 12);
+        const sy = (ap.y * 0.25) % (horizonY - 12);
         const tw = 0.35 + Math.abs(Math.sin(ap.phase)) * 0.65;
         ctx.fillStyle = `rgba(224, 242, 254, ${tw.toFixed(2)})`;
         ctx.beginPath();
-        ctx.arc(ap.x, sy, ap.size * 0.45, 0, Math.PI * 2);
+        ctx.arc(ap.x, sy, Math.max(0.8, ap.size * 0.45), 0, Math.PI * 2);
         ctx.fill();
       }
-      // Subtle curved planetary limb glow
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
       ctx.lineWidth = 4;
       ctx.beginPath();
       ctx.arc(CANVAS_WIDTH * 0.5, horizonY + 340, 440, Math.PI * 1.18, Math.PI * 1.82);
       ctx.stroke();
     }
 
-    // Minimalist Celestial Orb / Sun
     const sunX = CANVAS_WIDTH * 0.5;
-    const sunY = horizonY - 74;
-    const sunR = pal.accentTheme === 'cyber' ? 50 : pal.accentTheme === 'orbital' ? 28 : 36;
+    const sunY = horizonY - 76;
+    const sunR = pal.accentTheme === 'cyber' ? 50 : pal.accentTheme === 'orbital' ? 28 : 38;
 
     const glowGrad = ctx.createRadialGradient(sunX, sunY, sunR * 0.2, sunX, sunY, sunR * 2.7);
     glowGrad.addColorStop(0, pal.sunGlow);
@@ -131,39 +138,33 @@ export class GameRenderer {
     if (pal.accentTheme === 'cyber') {
       ctx.fillStyle = pal.skyMid;
       for (let i = 0; i < 4; i++) {
-        const sy = sunY + 6 + i * 10;
-        ctx.fillRect(sunX - sunR - 2, sy, sunR * 2 + 4, 2.5 + i * 0.6);
+        ctx.fillRect(sunX - sunR - 2, sunY + 6 + i * 10, sunR * 2 + 4, 2.5 + i * 0.6);
       }
     }
 
-    // Subtle geometric clouds on bright daytime stages
     if (['suspension', 'frostArches', 'jungleArches', 'solar'].includes(pal.accentTheme)) {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.52)';
       const drift = (engine.time * 8) % (CANVAS_WIDTH + 200);
-      this._drawSleekCloud(ctx, ((drift + 50) % (CANVAS_WIDTH + 200)) - 100, 86, 92, 18);
-      this._drawSleekCloud(ctx, ((drift + 310) % (CANVAS_WIDTH + 200)) - 100, 128, 76, 14);
-      this._drawSleekCloud(ctx, ((drift + 470) % (CANVAS_WIDTH + 200)) - 100, 68, 64, 12);
+      this._roundRect(ctx, ((drift + 50) % (CANVAS_WIDTH + 200)) - 100, 84, 92, 18, 9);
+      ctx.fill();
+      this._roundRect(ctx, ((drift + 310) % (CANVAS_WIDTH + 200)) - 100, 126, 76, 14, 7);
+      ctx.fill();
+      this._roundRect(ctx, ((drift + 470) % (CANVAS_WIDTH + 200)) - 100, 68, 64, 12, 6);
+      ctx.fill();
     }
 
-    // Architectural Horizon Silhouettes
     ctx.fillStyle = pal.horizonColor;
     if (pal.accentTheme === 'cyber' || pal.accentTheme === 'neonPylons') {
       const buildings = [
-        [0, 56, 58],
-        [54, 94, 48],
-        [98, 66, 46],
-        [142, 104, 40],
-        [360, 98, 44],
-        [402, 74, 50],
-        [450, 96, 52],
-        [498, 64, 50],
+        [0, 56, 58], [54, 94, 48], [98, 66, 46], [142, 104, 40],
+        [360, 98, 44], [402, 74, 50], [450, 96, 52], [498, 64, 50],
       ];
       for (const [bx, bh, bw] of buildings) {
         ctx.fillStyle = pal.horizonColor;
         ctx.fillRect(bx, horizonY - bh, bw, bh + 4);
         ctx.fillStyle = pal.accentTheme === 'cyber' ? '#22d3ee' : '#fde047';
-        ctx.globalAlpha = 0.35;
-        ctx.fillRect(bx + 4, horizonY - bh + 4, bw - 8, 2);
+        ctx.globalAlpha = 0.4;
+        ctx.fillRect(bx + 5, horizonY - bh + 5, bw - 10, 2.5);
         ctx.globalAlpha = 1;
       }
     } else if (pal.accentTheme === 'frostArches' || pal.accentTheme === 'sakura') {
@@ -181,7 +182,7 @@ export class GameRenderer {
       ctx.closePath();
       ctx.fill();
 
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
       ctx.beginPath();
       ctx.moveTo(80, horizonY - 78);
       ctx.lineTo(58, horizonY - 54);
@@ -219,11 +220,6 @@ export class GameRenderer {
     }
   }
 
-  _drawSleekCloud(ctx, x, y, w, h) {
-    this._roundRect(ctx, x, y, w, h, h * 0.5);
-    ctx.fill();
-  }
-
   _drawTerrainBelow(ctx, engine, pal) {
     const horizonY = PERSPECTIVE.horizonY;
     const grad = ctx.createLinearGradient(0, horizonY, 0, CANVAS_HEIGHT);
@@ -239,7 +235,7 @@ export class GameRenderer {
       const p = project(0, z);
 
       if (pal.accentTheme === 'jungleArches') {
-        const r = 32 * p.scale + 8;
+        const r = Math.max(6, 32 * p.scale + 8);
         ctx.fillStyle = i % 2 === 0 ? '#16a34a' : '#22c55e';
         ctx.beginPath();
         ctx.arc(p.sx - p.halfWidth - r * 0.9, p.sy, r, 0, Math.PI * 2);
@@ -247,7 +243,7 @@ export class GameRenderer {
         ctx.fill();
       } else {
         ctx.strokeStyle = pal.waterShimmer;
-        ctx.lineWidth = Math.max(1.2, 3.6 * p.scale);
+        ctx.lineWidth = Math.max(1.2, 3.8 * p.scale);
         const waveW = 46 * p.scale + 12;
         const offset = Math.sin(engine.time * 1.6 + i * 1.4) * 14 * p.scale;
 
@@ -267,8 +263,7 @@ export class GameRenderer {
     const nearL = project(-1.07, -0.2);
     const nearR = project(1.07, -0.2);
 
-    // Clean ambient occlusion shadow beneath bridge
-    ctx.fillStyle = 'rgba(2, 6, 23, 0.34)';
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.3)';
     ctx.beginPath();
     ctx.moveTo(farL.sx - 6, farL.sy + 4);
     ctx.lineTo(farR.sx + 6, farR.sy + 4);
@@ -277,7 +272,6 @@ export class GameRenderer {
     ctx.closePath();
     ctx.fill();
 
-    // Outer structural curbs
     ctx.fillStyle = pal.curbColor;
     ctx.beginPath();
     ctx.moveTo(farL.sx, farL.sy);
@@ -287,7 +281,6 @@ export class GameRenderer {
     ctx.closePath();
     ctx.fill();
 
-    // Roadway surface with sleek vertical gradient
     const rFarL = project(-0.96, 1.0);
     const rFarR = project(0.96, 1.0);
     const rNearL = project(-0.96, -0.2);
@@ -295,7 +288,7 @@ export class GameRenderer {
 
     const deckGrad = ctx.createLinearGradient(0, PERSPECTIVE.horizonY, 0, CANVAS_HEIGHT);
     deckGrad.addColorStop(0, pal.deckColor);
-    deckGrad.addColorStop(1, '#111827');
+    deckGrad.addColorStop(1, '#1e293b');
     ctx.fillStyle = deckGrad;
     ctx.beginPath();
     ctx.moveTo(rFarL.sx, rFarL.sy);
@@ -305,34 +298,18 @@ export class GameRenderer {
     ctx.closePath();
     ctx.fill();
 
-    // Subtle roadway center sheen
-    const centerFar = project(0, 1.0);
-    const centerNear = project(0, -0.2);
-    const sheenGrad = ctx.createLinearGradient(0, centerFar.sy, 0, centerNear.sy);
-    sheenGrad.addColorStop(0, 'rgba(255, 255, 255, 0.08)');
-    sheenGrad.addColorStop(1, 'rgba(255, 255, 255, 0.01)');
-    ctx.fillStyle = sheenGrad;
-    ctx.beginPath();
-    ctx.moveTo(project(-0.32, 1.0).sx, centerFar.sy);
-    ctx.lineTo(project(0.32, 1.0).sx, centerFar.sy);
-    ctx.lineTo(project(0.32, -0.2).sx, centerNear.sy);
-    ctx.lineTo(project(-0.32, -0.2).sx, centerNear.sy);
-    ctx.closePath();
-    ctx.fill();
-
-    // Crisp 3-lane dashed dividers + subtle expansion seams
     const segs = 12;
     for (let i = 0; i < segs; i++) {
       let zA = (i / segs - engine.scrollOffset / segs) % 1;
       if (zA < 0) zA += 1;
-      const zB = Math.max(-0.18, zA - 0.04);
+      const zB = Math.max(-0.18, zA - 0.042);
 
       for (const lx of [-0.33, 0.33]) {
         const p1 = project(lx, zA);
         const p2 = project(lx, zB);
         ctx.strokeStyle = pal.deckStripe;
-        ctx.globalAlpha = 0.65;
-        ctx.lineWidth = Math.max(1.2, 4.4 * p2.scale);
+        ctx.globalAlpha = 0.72;
+        ctx.lineWidth = Math.max(1.4, 4.8 * p2.scale);
         ctx.beginPath();
         ctx.moveTo(p1.sx, p1.sy);
         ctx.lineTo(p2.sx, p2.sy);
@@ -358,27 +335,25 @@ export class GameRenderer {
       }
     }
 
-    // Precision Side Guardrails
     for (const side of [-1, 1]) {
       const topFar = project(side * 1.06, 1.0);
       const topNear = project(side * 1.06, -0.2);
 
       ctx.strokeStyle = pal.railColor;
-      ctx.lineWidth = 7;
+      ctx.lineWidth = 7.5;
       ctx.beginPath();
       ctx.moveTo(topFar.sx, topFar.sy - 8);
       ctx.lineTo(topNear.sx, topNear.sy - 28);
       ctx.stroke();
 
       ctx.strokeStyle = pal.railHighlight;
-      ctx.lineWidth = 2.4;
+      ctx.lineWidth = 2.6;
       ctx.beginPath();
       ctx.moveTo(topFar.sx, topFar.sy - 11);
       ctx.lineTo(topNear.sx, topNear.sy - 32);
       ctx.stroke();
     }
 
-    // Scrolling Architectural Towers / Arches / Canopies
     const propCount = 4;
     for (let i = 0; i < propCount; i++) {
       let z = (i / propCount - engine.scrollOffset / propCount) % 1;
@@ -401,7 +376,7 @@ export class GameRenderer {
       ctx.fillRect(pR.sx - w * 0.5, pR.sy - h, w, h);
       ctx.fillStyle = pal.railColor;
       ctx.fillRect(pL.sx - w * 0.5, pL.sy - h + 8 * s, pR.sx - pL.sx + w, 10 * s);
-      ctx.strokeStyle = 'rgba(248, 113, 113, 0.45)';
+      ctx.strokeStyle = 'rgba(248, 113, 113, 0.5)';
       ctx.lineWidth = Math.max(1, 2 * s);
       ctx.beginPath();
       ctx.moveTo(pL.sx, pL.sy - h + 12 * s);
@@ -423,11 +398,10 @@ export class GameRenderer {
       ctx.stroke();
       ctx.fillStyle = '#fef08a';
       ctx.beginPath();
-      ctx.arc(pL.sx + 24 * s, pL.sy - h + 2 * s, 5 * s, 0, Math.PI * 2);
-      ctx.arc(pR.sx - 24 * s, pR.sy - h + 2 * s, 5 * s, 0, Math.PI * 2);
+      ctx.arc(pL.sx + 24 * s, pL.sy - h + 2 * s, Math.max(1.5, 5 * s), 0, Math.PI * 2);
+      ctx.arc(pR.sx - 24 * s, pR.sy - h + 2 * s, Math.max(1.5, 5 * s), 0, Math.PI * 2);
       ctx.fill();
     } else if (pal.accentTheme === 'sakura') {
-      // Sleek Crimson Torii-inspired minimalist skybridge gates
       const h = 138 * s;
       const w = 12 * s;
       ctx.fillStyle = pal.towerColor;
@@ -438,7 +412,6 @@ export class GameRenderer {
       ctx.fillStyle = '#f8fafc';
       ctx.fillRect(pL.sx - w * 0.5, pL.sy - h + 20 * s, pR.sx - pL.sx + w, 4 * s);
     } else if (pal.accentTheme === 'solar') {
-      // Angled blue solar-panel side wings
       const h = 95 * s;
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(pL.sx - 6 * s, pL.sy - h, 8 * s, h);
@@ -464,10 +437,9 @@ export class GameRenderer {
         ctx.stroke();
       }
     } else if (pal.accentTheme === 'orbital') {
-      // Sleek white-gold orbital truss struts
       const h = 130 * s;
       const w = 10 * s;
-      ctx.fillStyle = '#cbd5e1';
+      ctx.fillStyle = '#e2e8f0';
       ctx.fillRect(pL.sx - w * 0.5, pL.sy - h, w, h);
       ctx.fillRect(pR.sx - w * 0.5, pR.sy - h, w, h);
       ctx.fillStyle = '#38bdf8';
@@ -477,7 +449,6 @@ export class GameRenderer {
       ctx.fillRect(pL.sx - w * 0.6, pL.sy - h, w * 1.2, 6 * s);
       ctx.fillRect(pR.sx - w * 0.6, pR.sy - h, w * 1.2, 6 * s);
     } else {
-      // Neon / Cyber / Hazard / Volcanic architectural pylons
       const h = 115 * s;
       const w = 11 * s;
       ctx.fillStyle = pal.towerColor;
@@ -491,17 +462,17 @@ export class GameRenderer {
 
   _drawHorizonMist(ctx, pal) {
     const hy = PERSPECTIVE.horizonY;
-    const mist = ctx.createLinearGradient(0, hy - 14, 0, hy + 56);
+    const mist = ctx.createLinearGradient(0, hy - 14, 0, hy + 52);
     mist.addColorStop(0, 'rgba(255, 255, 255, 0)');
     mist.addColorStop(0.28, pal.fogColor || 'rgba(255, 255, 255, 0.3)');
     mist.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = mist;
-    ctx.fillRect(0, hy - 14, CANVAS_WIDTH, 70);
+    ctx.fillRect(0, hy - 14, CANVAS_WIDTH, 66);
   }
 
   _drawTelegraphs(ctx, engine) {
     for (const tg of engine.telegraphs) {
-      const pulse = 0.22 + Math.abs(Math.sin(engine.time * 12)) * 0.3;
+      const pulse = 0.24 + Math.abs(Math.sin(engine.time * 12)) * 0.3;
       const farL = project(tg.x - tg.width * 0.48, 0.56);
       const farR = project(tg.x + tg.width * 0.48, 0.56);
       const nearL = project(tg.x - tg.width * 0.48, -0.05);
@@ -516,8 +487,7 @@ export class GameRenderer {
       ctx.closePath();
       ctx.fill();
 
-      // Sleek hazard border lines
-      ctx.strokeStyle = 'rgba(254, 202, 202, 0.8)';
+      ctx.strokeStyle = 'rgba(254, 202, 202, 0.85)';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(farL.sx, farL.sy);
@@ -526,11 +496,10 @@ export class GameRenderer {
       ctx.lineTo(nearR.sx, nearR.sy);
       ctx.stroke();
 
-      // Minimalist geometric caution chevron
       const mid = project(tg.x, 0.22);
       const cs = 16 * mid.scale;
       ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = Math.max(2, 3.5 * mid.scale);
+      ctx.lineWidth = Math.max(2, 3.8 * mid.scale);
       ctx.beginPath();
       ctx.moveTo(mid.sx - cs, mid.sy - cs * 0.5);
       ctx.lineTo(mid.sx, mid.sy + cs * 0.5);
@@ -541,25 +510,12 @@ export class GameRenderer {
 
   _drawEntitiesSorted(ctx, engine) {
     const items = [];
-
-    for (const r of engine.rewards) {
-      if (!r.collected) items.push({ z: r.z, kind: 'reward', data: r });
-    }
-    for (const bar of engine.barricades) {
-      if (!bar.destroyed) items.push({ z: bar.z, kind: 'barricade', data: bar });
-    }
-    for (const g of engine.gates) {
-      if (!g.triggered) items.push({ z: g.z, kind: 'gate', data: g });
-    }
-    for (const e of engine.enemies) {
-      if (!e.dead) items.push({ z: e.z, kind: 'enemy', data: e });
-    }
-    for (const h of engine.bossHazards) {
-      items.push({ z: h.z, kind: 'hazard', data: h });
-    }
-    if (engine.boss && !engine.boss.dead) {
-      items.push({ z: engine.boss.z, kind: 'boss', data: engine.boss });
-    }
+    for (const r of engine.rewards) if (!r.collected) items.push({ z: r.z, kind: 'reward', data: r });
+    for (const bar of engine.barricades) if (!bar.destroyed) items.push({ z: bar.z, kind: 'barricade', data: bar });
+    for (const g of engine.gates) if (!g.triggered) items.push({ z: g.z, kind: 'gate', data: g });
+    for (const e of engine.enemies) if (!e.dead) items.push({ z: e.z, kind: 'enemy', data: e });
+    for (const h of engine.bossHazards) items.push({ z: h.z, kind: 'hazard', data: h });
+    if (engine.boss && !engine.boss.dead) items.push({ z: engine.boss.z, kind: 'boss', data: engine.boss });
 
     items.sort((a, b) => b.z - a.z);
 
@@ -577,8 +533,8 @@ export class GameRenderer {
     const pLeft = project(g.x - g.width * 0.5, g.z);
     const pRight = project(g.x + g.width * 0.5, g.z);
     const pCenter = project(g.x, g.z);
-    const w = pRight.sx - pLeft.sx;
-    const h = 108 * pCenter.scale * g.popScale;
+    const w = Math.max(16, pRight.sx - pLeft.sx);
+    const h = Math.max(16, 110 * pCenter.scale * g.popScale);
     const drawW = w * g.popScale;
     const x = pCenter.sx - drawW * 0.5;
     const y = pCenter.sy - h;
@@ -587,45 +543,45 @@ export class GameRenderer {
 
     if (g.kind === 'weapon') {
       const wp = WEAPONS[g.weaponId] || WEAPONS.rifle;
-      accent = wp.color;
-      fillTop = 'rgba(14, 165, 233, 0.72)';
-      fillBot = 'rgba(15, 23, 42, 0.78)';
-      label = wp.code;
-      sublabel = wp.shortName;
+      accent = '#67e8f9';
+      fillTop = 'rgba(6, 182, 212, 0.84)';
+      fillBot = 'rgba(14, 116, 144, 0.78)';
+      label = wp.shortName;
+      sublabel = 'WEAPON';
     } else if (g.kind === 'powerup') {
       const pu = POWERUPS[g.powerupId] || POWERUPS.overdrive;
-      accent = pu.color;
-      fillTop = 'rgba(245, 158, 11, 0.76)';
-      fillBot = 'rgba(15, 23, 42, 0.78)';
-      label = pu.badge;
-      sublabel = pu.shortName;
+      accent = '#fde047';
+      fillTop = 'rgba(245, 158, 11, 0.86)';
+      fillBot = 'rgba(180, 83, 9, 0.78)';
+      label = pu.tag;
+      sublabel = 'BOOST';
     } else if (g.kind === 'mystery') {
-      accent = '#c084fc';
-      fillTop = 'rgba(147, 51, 234, 0.76)';
-      fillBot = 'rgba(15, 23, 42, 0.8)';
+      accent = '#e879f9';
+      fillTop = 'rgba(168, 85, 247, 0.86)';
+      fillBot = 'rgba(107, 33, 168, 0.8)';
       label = '?';
       sublabel = 'MYSTERY';
     } else if (g.kind === 'gold') {
-      accent = '#facc15';
-      fillTop = 'rgba(234, 179, 8, 0.78)';
-      fillBot = 'rgba(30, 27, 15, 0.78)';
+      accent = '#fef08a';
+      fillTop = 'rgba(250, 204, 21, 0.88)';
+      fillBot = 'rgba(202, 138, 4, 0.8)';
       label = g.op === 'mul' ? `×${g.value}` : `+${g.value}`;
       sublabel = g.op === 'mul' ? 'MULTIPLY' : 'BONUS';
     } else {
       const positive = g.value >= 0;
-      accent = positive ? '#34d399' : '#f87171';
-      fillTop = positive ? 'rgba(16, 185, 129, 0.74)' : 'rgba(239, 68, 68, 0.76)';
-      fillBot = positive ? 'rgba(6, 78, 59, 0.72)' : 'rgba(127, 29, 29, 0.74)';
+      accent = positive ? '#86efac' : '#fca5a5';
+      fillTop = positive ? 'rgba(34, 197, 94, 0.84)' : 'rgba(239, 68, 68, 0.86)';
+      fillBot = positive ? 'rgba(21, 128, 61, 0.76)' : 'rgba(185, 28, 28, 0.78)';
       label = g.value >= 0 ? `+${g.value}` : `${g.value}`;
-      sublabel = positive ? 'SQUAD' : 'SHOOT';
+      sublabel = positive ? 'SQUAD' : 'SHOOT!';
     }
 
     if (g.flashTimer > 0) {
-      fillTop = 'rgba(255, 255, 255, 0.9)';
-      fillBot = 'rgba(255, 255, 255, 0.62)';
+      fillTop = 'rgba(255, 255, 255, 0.94)';
+      fillBot = 'rgba(255, 255, 255, 0.72)';
     }
 
-    const rad = Math.max(4, 10 * pCenter.scale);
+    const rad = Math.max(4, 12 * pCenter.scale);
     const grad = ctx.createLinearGradient(x, y, x, y + h);
     grad.addColorStop(0, fillTop);
     grad.addColorStop(1, fillBot);
@@ -635,74 +591,70 @@ export class GameRenderer {
     ctx.fillStyle = grad;
     ctx.fill();
 
-    // Subtle glass specular stripe
+    // Clean diagonal glass reflection
     ctx.clip();
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
     ctx.beginPath();
-    ctx.moveTo(x - 10, y + h * 0.35);
+    ctx.moveTo(x - 10, y + h * 0.36);
     ctx.lineTo(x + drawW * 0.65, y - 10);
-    ctx.lineTo(x + drawW * 0.88, y - 10);
-    ctx.lineTo(x + drawW * 0.18, y + h * 0.65);
+    ctx.lineTo(x + drawW * 0.92, y - 10);
+    ctx.lineTo(x + drawW * 0.22, y + h * 0.68);
     ctx.closePath();
     ctx.fill();
-
-    // Crisp glowing top header bar
-    ctx.fillStyle = accent;
-    ctx.fillRect(x, y, drawW, Math.max(3, 6 * pCenter.scale));
     ctx.restore();
 
-    // Sleek border
     ctx.strokeStyle = accent;
-    ctx.lineWidth = Math.max(1.5, 3 * pCenter.scale);
+    ctx.lineWidth = Math.max(1.8, 3.6 * pCenter.scale);
     this._roundRect(ctx, x, y, drawW, h, rad);
     ctx.stroke();
 
-    // Clean vertical steel pylons
-    const postW = Math.max(2.5, 6 * pCenter.scale);
-    ctx.fillStyle = '#e2e8f0';
+    const postW = Math.max(3, 7 * pCenter.scale);
+    ctx.fillStyle = '#ffffff';
     ctx.fillRect(x - postW * 0.45, y - 3 * pCenter.scale, postW, h + 5 * pCenter.scale);
     ctx.fillRect(x + drawW - postW * 0.55, y - 3 * pCenter.scale, postW, h + 5 * pCenter.scale);
 
-    // Bold minimalist typography
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const fontSize = Math.max(11, Math.round((label.length > 3 ? 27 : 36) * pCenter.scale * g.popScale));
-    ctx.font = `800 ${fontSize}px Inter, system-ui, -apple-system, sans-serif`;
-    ctx.fillStyle = 'rgba(2, 6, 23, 0.55)';
-    ctx.fillText(label, pCenter.sx, y + h * 0.46 + 2 * pCenter.scale);
+    const isLong = label.length > 4;
+    const fontSize = Math.max(10, Math.round((isLong ? 21 : 36) * pCenter.scale * g.popScale));
+    ctx.font = `900 ${fontSize}px Inter, system-ui, -apple-system, sans-serif`;
+    ctx.lineWidth = Math.max(2, 4.5 * pCenter.scale);
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+    ctx.strokeText(label, pCenter.sx, y + h * 0.45);
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(label, pCenter.sx, y + h * 0.46);
+    ctx.fillText(label, pCenter.sx, y + h * 0.45);
 
-    const subSize = Math.max(7, Math.round(12.5 * pCenter.scale));
-    ctx.font = `700 ${subSize}px Inter, system-ui, -apple-system, sans-serif`;
-    ctx.fillStyle = 'rgba(241, 245, 249, 0.92)';
-    ctx.fillText(sublabel, pCenter.sx, y + h * 0.79);
+    const subSize = Math.max(7.5, Math.round(12.5 * pCenter.scale));
+    ctx.font = `800 ${subSize}px Inter, system-ui, -apple-system, sans-serif`;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.fillText(sublabel, pCenter.sx, y + h * 0.78);
   }
 
   _drawBarricade(ctx, bar) {
     const pL = project(bar.x - bar.width * 0.48, bar.z);
     const pR = project(bar.x + bar.width * 0.48, bar.z);
     const pC = project(bar.x, bar.z);
-    const w = pR.sx - pL.sx;
-    const h = (bar.isCrate ? 74 : 64) * pC.scale;
+    const w = Math.max(14, pR.sx - pL.sx);
+    const h = Math.max(14, (bar.isCrate ? 72 : 64) * pC.scale);
     const x = pC.sx - w * 0.5;
     const y = pC.sy - h;
 
     if (bar.isCrate) {
-      // Sleek Armored Supply Crate
-      ctx.fillStyle = bar.flashTimer > 0 ? '#ffffff' : '#1e293b';
-      ctx.strokeStyle = '#38bdf8';
+      const grad = ctx.createLinearGradient(x, y, x, y + h);
+      grad.addColorStop(0, bar.flashTimer > 0 ? '#ffffff' : '#0284c7');
+      grad.addColorStop(1, bar.flashTimer > 0 ? '#ffffff' : '#1e3a8a');
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = '#7dd3fc';
       ctx.lineWidth = Math.max(1.5, 3 * pC.scale);
-      this._roundRect(ctx, x, y, w, h, 8 * pC.scale);
+      this._roundRect(ctx, x, y, w, h, 9 * pC.scale);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
       ctx.fillRect(x + 4 * pC.scale, y + 6 * pC.scale, w - 8 * pC.scale, 10 * pC.scale);
     } else {
-      // Stacked tires + sleek concrete jersey barrier
-      const tireR = 13 * pC.scale;
-      ctx.fillStyle = bar.flashTimer > 0 ? '#ffffff' : '#0f172a';
+      const tireR = Math.max(3, 13 * pC.scale);
+      ctx.fillStyle = bar.flashTimer > 0 ? '#ffffff' : '#1e293b';
       for (let t = 0; t < 3; t++) {
         const tx = x + w * (0.22 + t * 0.28);
         ctx.beginPath();
@@ -710,36 +662,35 @@ export class GameRenderer {
         ctx.fill();
       }
 
-      ctx.fillStyle = bar.flashTimer > 0 ? '#ffffff' : '#64748b';
-      this._roundRect(ctx, x, y + h * 0.2, w, h * 0.8, 6 * pC.scale);
+      ctx.fillStyle = bar.flashTimer > 0 ? '#ffffff' : '#94a3b8';
+      this._roundRect(ctx, x, y + h * 0.2, w, h * 0.8, 7 * pC.scale);
       ctx.fill();
 
-      // Hazard band
       ctx.fillStyle = bar.flashTimer > 0 ? '#ffffff' : '#facc15';
-      ctx.fillRect(x + 2, y + h * 0.24, w - 4, h * 0.16);
+      ctx.fillRect(x + 2, y + h * 0.24, Math.max(2, w - 4), h * 0.18);
       ctx.fillStyle = '#0f172a';
       const stripes = 5;
-      const sw = (w - 4) / (stripes * 2);
+      const sw = Math.max(1, (w - 4) / (stripes * 2));
       for (let i = 0; i < stripes; i++) {
-        ctx.fillRect(x + 2 + i * sw * 2, y + h * 0.24, sw, h * 0.16);
+        ctx.fillRect(x + 2 + i * sw * 2, y + h * 0.24, sw, h * 0.18);
       }
 
-      ctx.strokeStyle = '#1e293b';
-      ctx.lineWidth = Math.max(1.2, 2.5 * pC.scale);
-      this._roundRect(ctx, x, y + h * 0.2, w, h * 0.8, 6 * pC.scale);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = Math.max(1.5, 2.8 * pC.scale);
+      this._roundRect(ctx, x, y + h * 0.2, w, h * 0.8, 7 * pC.scale);
       ctx.stroke();
     }
 
-    // Crisp HP counter pill
     const hpText = `${Math.ceil(bar.hp)}`;
-    const fontSize = Math.max(10, Math.round(20 * pC.scale));
-    ctx.font = `800 ${fontSize}px Inter, system-ui, sans-serif`;
+    const fontSize = Math.max(10, Math.round(21 * pC.scale));
+    ctx.font = `900 ${fontSize}px Inter, system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(0,0,0,0.6)';
-    ctx.fillText(hpText, pC.sx, y + h * 0.66 + 1.5);
+    ctx.lineWidth = Math.max(2, 4 * pC.scale);
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.7)';
+    ctx.strokeText(hpText, pC.sx, y + h * 0.68);
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(hpText, pC.sx, y + h * 0.66);
+    ctx.fillText(hpText, pC.sx, y + h * 0.68);
   }
 
   _drawReward(ctx, engine, r) {
@@ -747,13 +698,12 @@ export class GameRenderer {
     const s = p.scale;
     const bob = Math.sin(engine.time * 4.5 + r.bobPhase) * 7 * s;
 
-    // Standalone Coin Slalom Token
     if (r.isCoinToken) {
       const cy = p.sy - 26 * s + bob * 0.7;
-      const rad = 14 * s;
+      const rad = Math.max(4, 14 * s);
       const spin = Math.max(0.32, Math.abs(Math.cos(engine.time * 4 + r.bobPhase)));
 
-      ctx.fillStyle = 'rgba(250, 204, 21, 0.28)';
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.34)';
       ctx.beginPath();
       ctx.arc(p.sx, cy, rad * 1.55, 0, Math.PI * 2);
       ctx.fill();
@@ -770,79 +720,75 @@ export class GameRenderer {
 
     const cy = p.sy - 64 * s + bob;
     const rw = r.reward;
-    let accent = '#facc15';
-    let tag = `+${rw.amount}`;
+    let bg = '#facc15';
+    let label = `+${rw.amount}`;
     let sub = 'COINS';
 
     if (rw.type === 'weapon') {
       const wp = WEAPONS[rw.weaponId] || WEAPONS.rifle;
-      accent = wp.color;
-      tag = wp.code;
-      sub = wp.shortName;
+      bg = '#06b6d4';
+      label = wp.shortName;
+      sub = 'GUN';
     } else if (rw.type === 'powerup') {
       const pu = POWERUPS[rw.powerupId] || POWERUPS.overdrive;
-      accent = pu.color;
-      tag = pu.badge;
-      sub = pu.shortName;
+      bg = pu.color;
+      label = pu.tag;
+      sub = 'BOOST';
     }
 
-    const rad = 25 * s;
-    const halo = ctx.createRadialGradient(p.sx, cy, rad * 0.2, p.sx, cy, rad * 1.7);
-    halo.addColorStop(0, accent);
+    const rad = Math.max(8, 25 * s);
+    const halo = ctx.createRadialGradient(p.sx, cy, rad * 0.2, p.sx, cy, rad * 1.75);
+    halo.addColorStop(0, bg);
     halo.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.save();
-    ctx.globalAlpha = 0.45;
+    ctx.globalAlpha = 0.52;
     ctx.fillStyle = halo;
     ctx.beginPath();
-    ctx.arc(p.sx, cy, rad * 1.7, 0, Math.PI * 2);
+    ctx.arc(p.sx, cy, rad * 1.75, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
-    // Sleek dark obsidian reward pod with glowing accent ring
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = Math.max(1.5, 2.8 * s);
-    this._roundRect(ctx, p.sx - rad * 1.1, cy - rad * 0.78, rad * 2.2, rad * 1.56, 8 * s);
+    ctx.fillStyle = bg;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = Math.max(1.5, 2.6 * s);
+    this._roundRect(ctx, p.sx - rad * 1.15, cy - rad * 0.72, rad * 2.3, rad * 1.44, 9 * s);
     ctx.fill();
     ctx.stroke();
 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = `800 ${Math.max(8, Math.round(14 * s))}px Inter, system-ui, sans-serif`;
-    ctx.fillStyle = accent;
-    ctx.fillText(tag, p.sx, cy - 3 * s);
+    ctx.font = `900 ${Math.max(8, Math.round((label.length > 5 ? 11.5 : 14) * s))}px Inter, system-ui, sans-serif`;
+    ctx.fillStyle = '#0f172a';
+    ctx.fillText(label, p.sx, cy - 3 * s);
 
-    ctx.font = `700 ${Math.max(7, Math.round(9.5 * s))}px Inter, system-ui, sans-serif`;
-    ctx.fillStyle = '#e2e8f0';
-    ctx.fillText(sub, p.sx, cy + 11 * s);
+    ctx.font = `800 ${Math.max(7, Math.round(9 * s))}px Inter, system-ui, sans-serif`;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+    ctx.fillText(sub, p.sx, cy + 10 * s);
   }
 
   _drawEnemy(ctx, engine, e) {
     const def = ENEMIES[e.typeId] || ENEMIES.shambler;
     const p = project(e.x, e.z);
-    const s = p.scale * def.scale;
+    const s = p.scale * def.scale * (e.hitScale || 1);
     const hop = Math.abs(Math.sin(e.age * (e.typeId === 'sprinter' || e.typeId === 'crawler' ? 12 : 7) + e.phase)) * 5 * s;
 
     const cx = p.sx;
     const footY = p.sy;
 
-    // Ground shadow
-    ctx.fillStyle = 'rgba(2, 6, 23, 0.34)';
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.3)';
     ctx.beginPath();
-    ctx.ellipse(cx, footY + 2 * s, 15 * s, 5.5 * s, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, footY + 2 * s, Math.max(2, 15 * s), Math.max(1, 5.5 * s), 0, 0, Math.PI * 2);
     ctx.fill();
 
     const bodyCol = e.flashTimer > 0 ? '#ffffff' : e.chillTimer > 0 ? '#38bdf8' : def.bodyColor;
     const headCol = e.flashTimer > 0 ? '#ffffff' : e.chillTimer > 0 ? '#bae6fd' : def.headColor;
     const accentCol = e.flashTimer > 0 ? '#ffffff' : def.accentColor;
 
-    // Legs
     ctx.fillStyle = accentCol;
     const legSwing = Math.sin(e.age * 9 + e.phase) * 3.5 * s;
     ctx.fillRect(cx - 8 * s, footY - 15 * s + legSwing * 0.5, 5.5 * s, 15 * s);
     ctx.fillRect(cx + 2.5 * s, footY - 15 * s - legSwing * 0.5, 5.5 * s, 15 * s);
 
-    // Torso
     const torsoW = e.typeId === 'crawler' ? 28 * s : 23 * s;
     const torsoH = e.typeId === 'crawler' ? 17 * s : 23 * s;
     const torsoY = footY - (e.typeId === 'crawler' ? 28 : 37) * s - hop;
@@ -854,11 +800,10 @@ export class GameRenderer {
     if (e.typeId === 'brute') {
       ctx.fillStyle = e.flashTimer > 0 ? '#ffffff' : '#475569';
       ctx.beginPath();
-      ctx.arc(cx - 14 * s, torsoY + 6 * s, 8.5 * s, 0, Math.PI * 2);
-      ctx.arc(cx + 14 * s, torsoY + 6 * s, 8.5 * s, 0, Math.PI * 2);
+      ctx.arc(cx - 14 * s, torsoY + 6 * s, Math.max(2, 8.5 * s), 0, Math.PI * 2);
+      ctx.arc(cx + 14 * s, torsoY + 6 * s, Math.max(2, 8.5 * s), 0, Math.PI * 2);
       ctx.fill();
     } else if (e.typeId === 'rioter') {
-      // Frontal titanium tactical riot shield
       ctx.fillStyle = e.flashTimer > 0 ? '#ffffff' : '#1e293b';
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = Math.max(1.2, 2.4 * s);
@@ -869,10 +814,10 @@ export class GameRenderer {
       ctx.fillRect(cx - 9 * s, torsoY + 4 * s, 18 * s, 4 * s);
     } else if (e.typeId === 'bomber') {
       const pulse = 1 + Math.sin(engine.time * 10 + e.phase) * 0.14;
-      ctx.fillStyle = e.flashTimer > 0 ? '#ffffff' : '#bef264';
+      ctx.fillStyle = e.flashTimer > 0 ? '#ffffff' : '#ecfccb';
       ctx.beginPath();
-      ctx.arc(cx - 12 * s, torsoY + 6 * s, 7 * s * pulse, 0, Math.PI * 2);
-      ctx.arc(cx + 12 * s, torsoY + 6 * s, 7 * s * pulse, 0, Math.PI * 2);
+      ctx.arc(cx - 12 * s, torsoY + 6 * s, Math.max(2, 7 * s * pulse), 0, Math.PI * 2);
+      ctx.arc(cx + 12 * s, torsoY + 6 * s, Math.max(2, 7 * s * pulse), 0, Math.PI * 2);
       ctx.fill();
     } else {
       ctx.fillStyle = bodyCol;
@@ -880,23 +825,20 @@ export class GameRenderer {
       ctx.fillRect(cx + 10.5 * s, torsoY + 4 * s, 5.5 * s, 12 * s);
     }
 
-    // Head
-    const headR = 10.5 * s;
+    const headR = Math.max(2.5, 10.5 * s);
     const headY = torsoY - 8 * s;
     ctx.fillStyle = headCol;
     ctx.beginPath();
     ctx.arc(cx, headY, headR, 0, Math.PI * 2);
     ctx.fill();
 
-    // Sharp glowing eyes
-    ctx.fillStyle = e.typeId === 'bomber' ? '#14532d' : '#ef4444';
+    ctx.fillStyle = e.typeId === 'bomber' ? '#14532d' : '#ff2e63';
     ctx.fillRect(cx - 6 * s, headY - 2 * s, 4 * s, 3 * s);
     ctx.fillRect(cx + 2 * s, headY - 2 * s, 4 * s, 3 * s);
 
-    // Sleek minimal HP bar for heavy or damaged units
     if (e.hp < e.maxHp || e.typeId === 'brute' || e.typeId === 'rioter') {
       const bw = 28 * s;
-      const bh = Math.max(2.5, 4 * s);
+      const bh = Math.max(2.5, 4.5 * s);
       const bx = cx - bw * 0.5;
       const by = headY - headR - 9 * s;
       ctx.fillStyle = 'rgba(2, 6, 23, 0.72)';
@@ -915,46 +857,42 @@ export class GameRenderer {
     const cx = p.sx;
     const footY = p.sy;
 
-    ctx.fillStyle = 'rgba(2, 6, 23, 0.45)';
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.42)';
     ctx.beginPath();
-    ctx.ellipse(cx, footY + 4 * s, 32 * s, 10 * s, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, footY + 4 * s, Math.max(6, 32 * s), Math.max(3, 10 * s), 0, 0, Math.PI * 2);
     ctx.fill();
 
     const pri = boss.flashTimer > 0 ? '#ffffff' : boss.chillTimer > 0 ? '#38bdf8' : boss.primaryColor;
     const sec = boss.flashTimer > 0 ? '#ffffff' : boss.secondaryColor;
     const acc = boss.flashTimer > 0 ? '#ffffff' : boss.accentColor;
 
-    // Armored Legs
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(cx - 19 * s, footY - 26 * s, 13 * s, 26 * s);
     ctx.fillRect(cx + 6 * s, footY - 26 * s, 13 * s, 26 * s);
 
-    // Sleek Armored Chassis
     const torsoY = footY - 68 * s - bounce - slamLift;
     ctx.fillStyle = pri;
-    this._roundRect(ctx, cx - 28 * s, torsoY, 56 * s, 46 * s, 9 * s);
+    this._roundRect(ctx, cx - 28 * s, torsoY, 56 * s, 46 * s, 10 * s);
     ctx.fill();
     ctx.strokeStyle = 'rgba(15, 23, 42, 0.8)';
     ctx.lineWidth = Math.max(1.5, 2.5 * s);
     ctx.stroke();
 
-    // Glowing Core
     ctx.fillStyle = sec;
-    this._roundRect(ctx, cx - 14 * s, torsoY + 12 * s, 28 * s, 15 * s, 4 * s);
+    this._roundRect(ctx, cx - 14 * s, torsoY + 12 * s, 28 * s, 15 * s, 5 * s);
     ctx.fill();
 
-    // Pauldrons
     ctx.fillStyle = acc;
     ctx.beginPath();
-    ctx.arc(cx - 30 * s, torsoY + 12 * s, 12 * s, 0, Math.PI * 2);
-    ctx.arc(cx + 30 * s, torsoY + 12 * s, 12 * s, 0, Math.PI * 2);
+    ctx.arc(cx - 30 * s, torsoY + 12 * s, Math.max(3, 12 * s), 0, Math.PI * 2);
+    ctx.arc(cx + 30 * s, torsoY + 12 * s, Math.max(3, 12 * s), 0, Math.PI * 2);
     ctx.fill();
 
     if (boss.style === 'batBrute') {
       ctx.save();
       ctx.translate(cx + 34 * s, torsoY + 16 * s);
       ctx.rotate(-0.45 + (boss.slamAnim > 0 ? 1.1 : 0));
-      ctx.fillStyle = '#991b1b';
+      ctx.fillStyle = '#b91c1c';
       this._roundRect(ctx, -5 * s, -48 * s, 10 * s, 54 * s, 4 * s);
       ctx.fill();
       ctx.fillStyle = '#facc15';
@@ -972,8 +910,8 @@ export class GameRenderer {
       const pulse = 1 + Math.sin(engine.time * 9) * 0.14;
       ctx.fillStyle = sec;
       ctx.beginPath();
-      ctx.arc(cx - 26 * s, torsoY - 4 * s, 10.5 * s * pulse, 0, Math.PI * 2);
-      ctx.arc(cx + 26 * s, torsoY - 4 * s, 10.5 * s * pulse, 0, Math.PI * 2);
+      ctx.arc(cx - 26 * s, torsoY - 4 * s, Math.max(3, 10.5 * s * pulse), 0, Math.PI * 2);
+      ctx.arc(cx + 26 * s, torsoY - 4 * s, Math.max(3, 10.5 * s * pulse), 0, Math.PI * 2);
       ctx.fill();
     } else if (boss.style === 'cyberMech') {
       ctx.fillStyle = '#0f172a';
@@ -981,15 +919,14 @@ export class GameRenderer {
       ctx.fillRect(cx + 31 * s, torsoY - 12 * s, 11 * s, 24 * s);
       ctx.fillStyle = sec;
       ctx.beginPath();
-      ctx.arc(cx - 36.5 * s, torsoY - 12 * s, 5.5 * s, 0, Math.PI * 2);
-      ctx.arc(cx + 36.5 * s, torsoY - 12 * s, 5.5 * s, 0, Math.PI * 2);
+      ctx.arc(cx - 36.5 * s, torsoY - 12 * s, Math.max(2, 5.5 * s), 0, Math.PI * 2);
+      ctx.arc(cx + 36.5 * s, torsoY - 12 * s, Math.max(2, 5.5 * s), 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Helmet & Glowing Tactical Visor
     const headY = torsoY - 14 * s;
     ctx.fillStyle = pri;
-    this._roundRect(ctx, cx - 18 * s, headY - 13 * s, 36 * s, 26 * s, 8 * s);
+    this._roundRect(ctx, cx - 18 * s, headY - 13 * s, 36 * s, 26 * s, 9 * s);
     ctx.fill();
     ctx.fillStyle = sec;
     this._roundRect(ctx, cx - 12 * s, headY - 3 * s, 24 * s, 6.5 * s, 3 * s);
@@ -1000,7 +937,7 @@ export class GameRenderer {
     const pL = project(h.x - h.width * 0.5, h.z);
     const pR = project(h.x + h.width * 0.5, h.z);
     const pC = project(h.x, h.z);
-    const w = pR.sx - pL.sx;
+    const w = Math.max(12, pR.sx - pL.sx);
 
     if (h.isOrb) {
       const r = Math.max(8, 22 * pC.scale);
@@ -1013,7 +950,7 @@ export class GameRenderer {
       ctx.arc(pC.sx, pC.sy - r, r * 1.4, 0, Math.PI * 2);
       ctx.fill();
     } else {
-      const hh = 24 * pC.scale;
+      const hh = Math.max(8, 24 * pC.scale);
       ctx.fillStyle = h.color;
       this._roundRect(ctx, pC.sx - w * 0.5, pC.sy - hh, w, hh, 9 * pC.scale);
       ctx.fill();
@@ -1024,16 +961,15 @@ export class GameRenderer {
   }
 
   _drawBeamsAndBullets(ctx, engine) {
-    // Piercing Rail Laser beams
     for (const beam of engine.beams) {
-      const alpha = beam.life / beam.maxLife;
+      const alpha = Math.max(0, beam.life / beam.maxLife);
       const p1 = project(beam.x, beam.zStart);
       const p2 = project(beam.x, beam.zEnd);
 
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.strokeStyle = beam.glow;
-      ctx.lineWidth = 15 * alpha;
+      ctx.lineWidth = Math.max(1, 16 * alpha);
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(p1.sx, p1.sy - 24 * p1.scale);
@@ -1041,7 +977,7 @@ export class GameRenderer {
       ctx.stroke();
 
       ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 4.5 * alpha;
+      ctx.lineWidth = Math.max(1, 5 * alpha);
       ctx.beginPath();
       ctx.moveTo(p1.sx, p1.sy - 24 * p1.scale);
       ctx.lineTo(p2.sx, p2.sy - 8 * p2.scale);
@@ -1049,9 +985,8 @@ export class GameRenderer {
       ctx.restore();
     }
 
-    // Shock Tesla Chain-Lightning Arcs
     for (const arc of engine.lightningArcs) {
-      const alpha = arc.life / arc.maxLife;
+      const alpha = Math.max(0, arc.life / arc.maxLife);
       const p1 = project(arc.x1, arc.z1);
       const p2 = project(arc.x2, arc.z2);
       const mx = (p1.sx + p2.sx) * 0.5 + (Math.random() - 0.5) * 18;
@@ -1066,14 +1001,12 @@ export class GameRenderer {
       ctx.lineTo(mx, my);
       ctx.lineTo(p2.sx, p2.sy - 18 * p2.scale);
       ctx.stroke();
-
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 2;
       ctx.stroke();
       ctx.restore();
     }
 
-    // Combat Drone auto-targeting laser
     if (engine.droneLaser) {
       const dl = engine.droneLaser;
       const p1 = project(dl.fromX, dl.fromZ);
@@ -1091,14 +1024,13 @@ export class GameRenderer {
       ctx.restore();
     }
 
-    // Projectiles for all 9 non-beam weapons
     for (const b of engine.bullets) {
       const p = project(b.x, b.z);
       const s = Math.max(0.35, p.scale);
       const cy = p.sy - 24 * s;
 
       if (b.weaponId === 'plasma') {
-        const r = 10.5 * s;
+        const r = Math.max(4, 10.5 * s);
         const grad = ctx.createRadialGradient(p.sx, cy, r * 0.2, p.sx, cy, r * 1.55);
         grad.addColorStop(0, '#ffffff');
         grad.addColorStop(0.45, b.color);
@@ -1108,7 +1040,7 @@ export class GameRenderer {
         ctx.arc(p.sx, cy, r * 1.55, 0, Math.PI * 2);
         ctx.fill();
       } else if (b.weaponId === 'grenade') {
-        const r = 8.5 * s;
+        const r = Math.max(3, 8.5 * s);
         ctx.fillStyle = '#1e293b';
         ctx.strokeStyle = '#f97316';
         ctx.lineWidth = Math.max(1.5, 2.8 * s);
@@ -1130,7 +1062,6 @@ export class GameRenderer {
         ctx.closePath();
         ctx.fill();
       } else if (b.weaponId === 'sniper') {
-        // Long razor-sharp armor-piercing cyan-gold streak
         ctx.strokeStyle = b.color;
         ctx.lineWidth = 6 * s;
         ctx.lineCap = 'round';
@@ -1150,9 +1081,8 @@ export class GameRenderer {
         ctx.lineTo(p.sx - 2 * s, cy + 10 * s);
         ctx.stroke();
       } else {
-        // Rifle / SMG / Minigun / Shotgun tracers
         const len = (b.weaponId === 'shotgun' ? 13 : b.weaponId === 'minigun' ? 16 : 20) * s;
-        const wid = (b.weaponId === 'minigun' ? 3.2 : 4.0) * s;
+        const wid = (b.weaponId === 'minigun' ? 3.2 : 4.2) * s;
         ctx.strokeStyle = b.glow;
         ctx.lineWidth = wid * 1.85;
         ctx.lineCap = 'round';
@@ -1175,17 +1105,17 @@ export class GameRenderer {
     if (engine.squadCount <= 0) return;
 
     const centerP = project(engine.playerX, 0.0);
-
-    // Subtle tactical ground perimeter ring beneath squad
     const baseR = 34 + Math.min(44, Math.sqrt(engine.squadCount) * 7);
+
+    // Subtle glowing ground ring beneath squad
     ctx.save();
     ctx.strokeStyle =
       engine.powerups.magnet > 0
-        ? 'rgba(168, 85, 247, 0.75)'
+        ? 'rgba(168, 85, 247, 0.8)'
         : engine.powerups.overdrive > 0
-          ? 'rgba(250, 204, 21, 0.7)'
-          : 'rgba(56, 189, 248, 0.42)';
-    ctx.lineWidth = 2;
+          ? 'rgba(250, 204, 21, 0.85)'
+          : 'rgba(56, 189, 248, 0.55)';
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.ellipse(centerP.sx, centerP.sy + 4, baseR, baseR * 0.34, 0, 0, Math.PI * 2);
     ctx.stroke();
@@ -1197,7 +1127,6 @@ export class GameRenderer {
       z: 0.0 + off.dz,
       idx,
     }));
-
     soldiers.sort((a, b) => b.z - a.z);
 
     const overdrive = engine.powerups.overdrive > 0;
@@ -1208,41 +1137,31 @@ export class GameRenderer {
       this._drawSoldier(ctx, engine, sol.x, sol.z, sol.idx, flash, overdrive, wCol);
     }
 
-    // Aegis Shield glowing dome
     if (engine.powerups.shield > 0) {
       const shieldRadius = 56 + Math.min(46, Math.sqrt(engine.squadCount) * 7.8);
-      const pulse = 1 + Math.sin(engine.time * 7) * 0.025;
-      const r = shieldRadius * pulse;
+      const r = shieldRadius * (1 + Math.sin(engine.time * 7) * 0.025);
 
       ctx.save();
-      const sGrad = ctx.createRadialGradient(
-        centerP.sx,
-        centerP.sy - 26,
-        r * 0.45,
-        centerP.sx,
-        centerP.sy - 26,
-        r
-      );
-      sGrad.addColorStop(0, 'rgba(6, 182, 212, 0.04)');
-      sGrad.addColorStop(0.82, engine.shieldFlashTimer > 0 ? 'rgba(255,255,255,0.4)' : 'rgba(6, 182, 212, 0.2)');
-      sGrad.addColorStop(1, 'rgba(165, 243, 252, 0.65)');
+      const sGrad = ctx.createRadialGradient(centerP.sx, centerP.sy - 26, r * 0.45, centerP.sx, centerP.sy - 26, r);
+      sGrad.addColorStop(0, 'rgba(6, 182, 212, 0.05)');
+      sGrad.addColorStop(0.82, engine.shieldFlashTimer > 0 ? 'rgba(255,255,255,0.45)' : 'rgba(6, 182, 212, 0.24)');
+      sGrad.addColorStop(1, 'rgba(165, 243, 252, 0.72)');
 
       ctx.fillStyle = sGrad;
       ctx.beginPath();
       ctx.ellipse(centerP.sx, centerP.sy - 22, r, r * 0.68, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = '#67e8f9';
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 2.5;
       ctx.stroke();
       ctx.restore();
     }
 
-    // Hovering Combat Drone
     if (engine.powerups.drone > 0) {
       const dp = project(engine.dronePos.x, engine.dronePos.z);
       const dy = dp.sy - 82 + Math.sin(engine.time * 6) * 5;
 
-      ctx.fillStyle = 'rgba(16, 185, 129, 0.28)';
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.34)';
       ctx.beginPath();
       ctx.ellipse(dp.sx - 18, dy - 7, 11, 3.5, 0, 0, Math.PI * 2);
       ctx.ellipse(dp.sx + 18, dy - 7, 11, 3.5, 0, 0, Math.PI * 2);
@@ -1250,7 +1169,7 @@ export class GameRenderer {
 
       ctx.fillStyle = '#0f172a';
       ctx.strokeStyle = '#10b981';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
       ctx.ellipse(dp.sx, dy, 15, 8, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -1262,22 +1181,22 @@ export class GameRenderer {
       ctx.fill();
     }
 
-    // Sleek Minimalist Frosted Squad Count Pill
+    // Crisp floating Squad Badge
     const badgeY = centerP.sy - 72 - Math.min(26, Math.sqrt(engine.squadCount) * 3.5);
     const badgeText = `${engine.squadCount}`;
-    const badgeW = Math.max(50, badgeText.length * 14 + 26);
-    const badgeH = 26;
+    const badgeW = Math.max(52, badgeText.length * 14 + 26);
+    const badgeH = 28;
 
     ctx.save();
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
-    ctx.strokeStyle = overdrive ? '#facc15' : '#38bdf8';
-    ctx.lineWidth = 2;
-    this._roundRect(ctx, centerP.sx - badgeW * 0.5, badgeY - badgeH * 0.5, badgeW, badgeH, 13);
+    ctx.fillStyle = overdrive ? '#f59e0b' : '#2563eb';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.5;
+    this._roundRect(ctx, centerP.sx - badgeW * 0.5, badgeY - badgeH * 0.5, badgeW, badgeH, 14);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = '800 15px Inter, system-ui, -apple-system, sans-serif';
+    ctx.font = '900 16px Inter, system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(badgeText, centerP.sx, badgeY + 0.5);
@@ -1286,95 +1205,112 @@ export class GameRenderer {
 
   _drawSoldier(ctx, engine, x, z, idx, muzzleFlash, overdrive, weaponGlow) {
     const p = project(x, z);
-    const s = p.scale * 0.85;
+    const s = p.scale * 0.86;
     const cx = p.sx;
     const footY = p.sy;
     const bob = Math.abs(Math.sin(engine.time * 11 + idx * 1.1)) * 3 * s;
 
     ctx.fillStyle = 'rgba(2, 6, 23, 0.28)';
     ctx.beginPath();
-    ctx.ellipse(cx, footY + 1 * s, 9.5 * s, 3.8 * s, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, footY + 1 * s, Math.max(2, 9.5 * s), Math.max(1, 3.8 * s), 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Tactical Boots & Legs
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(cx - 5.5 * s, footY - 11.5 * s, 4.2 * s, 11.5 * s);
     ctx.fillRect(cx + 1.3 * s, footY - 11.5 * s, 4.2 * s, 11.5 * s);
 
-    // Sleek Armor Torso
     const torsoY = footY - 28 * s - bob;
-    ctx.fillStyle = overdrive ? '#f59e0b' : '#2563eb';
+    ctx.fillStyle = overdrive ? '#f59e0b' : '#3b82f6';
     this._roundRect(ctx, cx - 8.5 * s, torsoY, 17 * s, 17 * s, 4 * s);
     ctx.fill();
 
-    ctx.fillStyle = '#0f172a';
+    ctx.fillStyle = '#1e3a8a';
     ctx.fillRect(cx - 6.5 * s, torsoY + 3 * s, 13 * s, 5.5 * s);
 
-    // Tactical Helmet + Cyan Visor
     const headY = torsoY - 7 * s;
-    ctx.fillStyle = '#1e293b';
+    ctx.fillStyle = '#2563eb';
     ctx.beginPath();
-    ctx.arc(cx, headY, 7.8 * s, 0, Math.PI * 2);
+    ctx.arc(cx, headY, Math.max(2, 7.8 * s), 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = overdrive ? '#fde047' : '#38bdf8';
-    ctx.fillRect(cx - 5 * s, headY - 3 * s, 10 * s, 2.8 * s);
+    ctx.fillStyle = overdrive ? '#fde047' : '#7dd3fc';
+    ctx.fillRect(cx - 5 * s, headY - 3 * s, 10 * s, 3 * s);
 
-    // Rifle barrel
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(cx + 5 * s, torsoY - 5 * s, 3.6 * s, 13 * s);
 
     if (muzzleFlash && idx % 3 === 0) {
       ctx.fillStyle = overdrive ? '#fde047' : weaponGlow;
       ctx.beginPath();
-      ctx.arc(cx + 6.8 * s, torsoY - 9 * s, (overdrive ? 6.5 : 4.8) * s, 0, Math.PI * 2);
+      ctx.arc(cx + 6.8 * s, torsoY - 9 * s, Math.max(1.5, (overdrive ? 6.5 : 4.8) * s), 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(cx + 6.8 * s, torsoY - 9 * s, 2.2 * s, 0, Math.PI * 2);
+      ctx.arc(cx + 6.8 * s, torsoY - 9 * s, Math.max(1, 2.2 * s), 0, Math.PI * 2);
       ctx.fill();
+    }
+  }
+
+  _drawFlyingCoins(ctx, engine) {
+    const targetX = CANVAS_WIDTH - 52;
+    const targetY = 34;
+    for (const c of engine.flyingCoins) {
+      const k = Math.min(1, c.t / c.dur);
+      const ease = 1 - Math.pow(1 - k, 3);
+      const x = c.sx + (targetX - c.sx) * ease;
+      const y = c.sy + (targetY - c.sy) * ease - Math.sin(k * Math.PI) * 40;
+      const r = 6.5 * (1 - k * 0.3);
+
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(x, y, Math.max(2, r), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
     }
   }
 
   _drawRingsAndParticles(ctx, engine, pal) {
     for (const ap of engine.ambientParticles) {
+      const sz = Math.max(1, ap.size);
       if (pal.particleType === 'embers') {
-        ctx.fillStyle = 'rgba(251, 146, 60, 0.72)';
+        ctx.fillStyle = 'rgba(251, 146, 60, 0.78)';
         ctx.beginPath();
-        ctx.arc(ap.x, ap.y, ap.size * 0.7, 0, Math.PI * 2);
+        ctx.arc(ap.x, ap.y, sz * 0.7, 0, Math.PI * 2);
         ctx.fill();
       } else if (pal.particleType === 'snow') {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
         ctx.beginPath();
-        ctx.arc(ap.x, ap.y, ap.size * 0.75, 0, Math.PI * 2);
+        ctx.arc(ap.x, ap.y, sz * 0.75, 0, Math.PI * 2);
         ctx.fill();
       } else if (pal.particleType === 'petals') {
-        ctx.fillStyle = 'rgba(251, 207, 232, 0.85)';
+        ctx.fillStyle = 'rgba(251, 207, 232, 0.88)';
         ctx.beginPath();
-        ctx.ellipse(ap.x, ap.y, ap.size * 1.1, ap.size * 0.55, ap.phase, 0, Math.PI * 2);
+        ctx.ellipse(ap.x, ap.y, sz * 1.1, sz * 0.55, ap.phase, 0, Math.PI * 2);
         ctx.fill();
       } else if (pal.particleType === 'bubbles') {
-        ctx.strokeStyle = 'rgba(153, 246, 228, 0.6)';
+        ctx.strokeStyle = 'rgba(153, 246, 228, 0.65)';
         ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.arc(ap.x, ap.y, ap.size * 1.0, 0, Math.PI * 2);
+        ctx.arc(ap.x, ap.y, sz, 0, Math.PI * 2);
         ctx.stroke();
       } else if (pal.particleType === 'leaves') {
-        ctx.fillStyle = 'rgba(163, 230, 53, 0.7)';
-        ctx.fillRect(ap.x, ap.y, ap.size * 1.3, ap.size * 0.7);
+        ctx.fillStyle = 'rgba(163, 230, 53, 0.75)';
+        ctx.fillRect(ap.x, ap.y, sz * 1.3, sz * 0.7);
       } else if (pal.particleType === 'neon' || pal.particleType === 'sparks') {
-        ctx.fillStyle = 'rgba(34, 211, 238, 0.45)';
-        ctx.fillRect(ap.x, ap.y, 1.8, ap.size * 2.2);
+        ctx.fillStyle = 'rgba(34, 211, 238, 0.5)';
+        ctx.fillRect(ap.x, ap.y, 2, sz * 2.2);
       }
     }
 
     for (const r of engine.rings) {
-      const pct = 1 - r.life / r.maxLife;
+      const pct = Math.max(0, Math.min(1, 1 - r.life / r.maxLife));
       const rad = Math.max(4, r.maxRadius * pct);
       ctx.save();
-      ctx.globalAlpha = (1 - pct) * 0.8;
+      ctx.globalAlpha = (1 - pct) * 0.82;
       ctx.strokeStyle = r.color;
-      ctx.lineWidth = 5 * (1 - pct) + 1;
+      ctx.lineWidth = Math.max(1, 5 * (1 - pct) + 1);
       ctx.beginPath();
       ctx.ellipse(r.sx, r.sy, rad, rad * 0.65, 0, 0, Math.PI * 2);
       ctx.stroke();
@@ -1387,7 +1323,7 @@ export class GameRenderer {
       ctx.globalAlpha = alpha;
       ctx.fillStyle = p.color;
       ctx.beginPath();
-      ctx.arc(p.sx, p.sy, p.size * (0.4 + 0.6 * alpha), 0, Math.PI * 2);
+      ctx.arc(p.sx, p.sy, Math.max(1, p.size * (0.4 + 0.6 * alpha)), 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
@@ -1397,13 +1333,14 @@ export class GameRenderer {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     for (const f of engine.floatingTexts) {
-      const alpha = Math.min(1, (f.life / f.maxLife) * 1.4);
+      const alpha = Math.max(0, Math.min(1, (f.life / f.maxLife) * 1.4));
       ctx.save();
       ctx.globalAlpha = alpha;
-      const size = Math.round(17 * f.scale);
-      ctx.font = `800 ${size}px Inter, system-ui, -apple-system, sans-serif`;
-      ctx.fillStyle = 'rgba(2, 6, 23, 0.72)';
-      ctx.fillText(f.text, f.sx, f.sy + 1.5);
+      const size = Math.round(18 * f.scale);
+      ctx.font = `900 ${size}px Inter, system-ui, -apple-system, sans-serif`;
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.75)';
+      ctx.strokeText(f.text, f.sx, f.sy);
       ctx.fillStyle = f.color;
       ctx.fillText(f.text, f.sx, f.sy);
       ctx.restore();
@@ -1411,15 +1348,17 @@ export class GameRenderer {
   }
 
   _roundRect(ctx, x, y, w, h, r) {
-    const radius = Math.min(r, w * 0.5, h * 0.5);
+    const ww = Math.max(0, w);
+    const hh = Math.max(0, h);
+    const radius = Math.max(0, Math.min(r, ww * 0.5, hh * 0.5));
     ctx.beginPath();
     ctx.moveTo(x + radius, y);
-    ctx.lineTo(x + w - radius, y);
-    ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
-    ctx.lineTo(x + w, y + h - radius);
-    ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
-    ctx.lineTo(x + radius, y + h);
-    ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+    ctx.lineTo(x + ww - radius, y);
+    ctx.quadraticCurveTo(x + ww, y, x + ww, y + radius);
+    ctx.lineTo(x + ww, y + hh - radius);
+    ctx.quadraticCurveTo(x + ww, y + hh, x + ww - radius, y + hh);
+    ctx.lineTo(x + radius, y + hh);
+    ctx.quadraticCurveTo(x, y + hh, x, y + hh - radius);
     ctx.lineTo(x, y + radius);
     ctx.quadraticCurveTo(x, y, x + radius, y);
     ctx.closePath();

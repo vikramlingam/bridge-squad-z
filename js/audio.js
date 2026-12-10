@@ -1,4 +1,4 @@
-// Procedural Web Audio API sound effects synthesizer for 10 weapons & tactical cues
+// Crisp procedural Web Audio API sound engine for 10 weapons, streaks, and arcade cues
 
 export class SoundEngine {
   constructor() {
@@ -11,14 +11,16 @@ export class SoundEngine {
   }
 
   unlock() {
-    if (!this.ctx) {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) {
-        this.ctx = new AudioCtx();
+    try {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) this.ctx = new AudioCtx();
       }
-    }
-    if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {});
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+    } catch {
+      // Ignore audio unlock errors in restricted browsers
     }
   }
 
@@ -39,7 +41,7 @@ export class SoundEngine {
     if (now - this.lastShotTime < minInterval) return;
     this.lastShotTime = now;
 
-    const p = overdrive ? 1.16 : 1.0;
+    const p = overdrive ? 1.15 : 1.0;
 
     if (weaponId === 'rifle') {
       this._tone('triangle', 460 * p, 120, 0.06, 0.075);
@@ -48,25 +50,25 @@ export class SoundEngine {
       this._tone('square', 610 * p, 220, 0.045, 0.05);
       this._noise(0.025, 0.038, 2600);
     } else if (weaponId === 'minigun') {
-      this._tone('sawtooth', 520 * p, 190, 0.038, 0.052);
+      this._tone('sawtooth', 520 * p, 190, 0.038, 0.05);
       this._noise(0.022, 0.04, 2900);
     } else if (weaponId === 'shotgun') {
       this._tone('sawtooth', 180 * p, 48, 0.14, 0.115);
       this._noise(0.11, 0.105, 920);
     } else if (weaponId === 'plasma') {
       this._tone('sine', 520 * p, 160, 0.14, 0.095);
-      this._tone('triangle', 840 * p, 320, 0.10, 0.055);
+      this._tone('triangle', 840 * p, 320, 0.1, 0.055);
     } else if (weaponId === 'frost') {
       this._tone('sine', 1240 * p, 680, 0.09, 0.07);
       this._tone('triangle', 1860 * p, 1220, 0.07, 0.042);
     } else if (weaponId === 'tesla') {
-      this._tone('sawtooth', 1480 * p, 520, 0.08, 0.06);
-      this._tone('square', 920 * p, 1640, 0.06, 0.045);
+      this._tone('sawtooth', 1480 * p, 520, 0.08, 0.058);
+      this._tone('square', 920 * p, 1640, 0.06, 0.042);
     } else if (weaponId === 'grenade') {
       this._tone('triangle', 220 * p, 62, 0.16, 0.12);
       this._noise(0.09, 0.08, 650);
     } else if (weaponId === 'sniper') {
-      this._tone('sawtooth', 980 * p, 140, 0.15, 0.10);
+      this._tone('sawtooth', 980 * p, 140, 0.15, 0.1);
       this._noise(0.08, 0.085, 2400);
     } else if (weaponId === 'laser') {
       this._tone('sawtooth', 1350 * p, 420, 0.13, 0.07);
@@ -81,9 +83,9 @@ export class SoundEngine {
     this.lastGateTick = now;
 
     if (flippedPositive) {
-      this._tone('triangle', 523.25, 523.25, 0.1, 0.10, 0);
-      this._tone('triangle', 659.25, 659.25, 0.12, 0.10, 0.05);
-      this._tone('triangle', 783.99, 1046.5, 0.18, 0.11, 0.10);
+      this._tone('triangle', 523.25, 523.25, 0.1, 0.1, 0);
+      this._tone('triangle', 659.25, 659.25, 0.12, 0.1, 0.05);
+      this._tone('triangle', 783.99, 1046.5, 0.18, 0.11, 0.1);
       return;
     }
 
@@ -98,30 +100,35 @@ export class SoundEngine {
       this._tone('triangle', 659.25, 659.25, 0.1, 0.11, 0.055);
       this._tone('sine', 1046.5, 1318.5, 0.18, 0.11, 0.11);
     } else {
-      this._tone('sawtooth', 220, 110, 0.22, 0.10, 0);
+      this._tone('sawtooth', 220, 110, 0.22, 0.1, 0);
       this._tone('square', 165, 88, 0.22, 0.075, 0.05);
     }
+  }
+
+  playStreak() {
+    if (!this._canPlay()) return;
+    this._tone('triangle', 659.25, 783.99, 0.1, 0.09, 0);
+    this._tone('triangle', 987.77, 1318.51, 0.16, 0.1, 0.07);
   }
 
   playCoin() {
     if (!this._canPlay()) return;
     const now = this.ctx.currentTime;
-    if (now - this.lastCoinTime < 0.055) return;
+    if (now - this.lastCoinTime < 0.05) return;
     this.lastCoinTime = now;
-    this._tone('sine', 987.77, 987.77, 0.06, 0.07, 0);
-    this._tone('sine', 1318.51, 1396.91, 0.12, 0.075, 0.045);
+    this._tone('sine', 987.77, 987.77, 0.055, 0.07, 0);
+    this._tone('sine', 1318.51, 1396.91, 0.11, 0.075, 0.04);
   }
 
   playWeaponSwap() {
     if (!this._canPlay()) return;
     this._tone('sawtooth', 300, 900, 0.14, 0.085, 0);
-    this._tone('triangle', 600, 1200, 0.18, 0.10, 0.08);
+    this._tone('triangle', 600, 1200, 0.18, 0.1, 0.08);
   }
 
   playPowerup() {
     if (!this._canPlay()) return;
-    const notes = [523.25, 659.25, 783.99, 1046.5];
-    notes.forEach((n, i) => {
+    [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => {
       this._tone('triangle', n, n * 1.03, 0.12, 0.085, i * 0.05);
     });
   }
@@ -142,13 +149,13 @@ export class SoundEngine {
 
   playShieldBlock() {
     if (!this._canPlay()) return;
-    this._tone('sine', 680, 1180, 0.14, 0.10);
+    this._tone('sine', 680, 1180, 0.14, 0.1);
     this._tone('triangle', 420, 740, 0.12, 0.075, 0.03);
   }
 
   playSquadHurt() {
     if (!this._canPlay()) return;
-    this._tone('sawtooth', 190, 75, 0.16, 0.10);
+    this._tone('sawtooth', 190, 75, 0.16, 0.1);
   }
 
   playBossRoar() {
@@ -167,7 +174,7 @@ export class SoundEngine {
   playUpgrade() {
     if (!this._canPlay()) return;
     this._tone('triangle', 440, 660, 0.09, 0.095, 0);
-    this._tone('triangle', 660, 880, 0.14, 0.10, 0.07);
+    this._tone('triangle', 660, 880, 0.14, 0.1, 0.07);
   }
 
   playVictory() {
@@ -186,13 +193,12 @@ export class SoundEngine {
 
   playDefeat() {
     if (!this._canPlay()) return;
-    const notes = [
+    [
       { f: 392.0, t: 0, d: 0.2 },
       { f: 349.23, t: 0.2, d: 0.2 },
       { f: 311.13, t: 0.4, d: 0.22 },
       { f: 261.63, t: 0.62, d: 0.45 },
-    ];
-    notes.forEach((n) => {
+    ].forEach((n) => {
       this._tone('sawtooth', n.f, n.f * 0.94, n.d, 0.095, n.t);
     });
   }
@@ -222,9 +228,7 @@ export class SoundEngine {
     const bufferSize = Math.max(1, Math.floor(this.ctx.sampleRate * duration));
     const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
     const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = Math.random() * 2 - 1;
-    }
+    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
 
     const source = this.ctx.createBufferSource();
     source.buffer = buffer;

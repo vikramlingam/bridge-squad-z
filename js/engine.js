@@ -1,4 +1,4 @@
-// 2.5D projection math, fixed-timestep game loop, 10 weapons, 5 power-ups, 6 enemies, and localStorage saves
+// 2.5D bridge-runner engine: calm tactical speed, 10 weapons, 5 power-ups, 6 enemies, kill streaks & flying coins
 
 import {
   CANVAS_WIDTH,
@@ -9,21 +9,23 @@ import {
   ENEMIES,
   UPGRADES,
   getUpgradeCost,
-} from './config.js';
-import { getStageConfig, buildStageTimeline } from './levels.js';
+} from './config.js?v=3';
+import { getStageConfig, buildStageTimeline } from './levels.js?v=3';
 
 // Project bridge coordinates (x in [-1, 1], z in [0, 1]) to 2D canvas coordinates
 export function project(x, z) {
-  const clampedZ = Math.max(-0.22, Math.min(1.35, z));
+  const clampedZ = Math.max(-0.2, Math.min(1.25, z));
   const t = 1 / (1 + clampedZ * PERSPECTIVE.depthK);
   const tMin = 1 / (1 + PERSPECTIVE.depthK);
   const p = (t - tMin) / (1 - tMin);
 
   const sy = PERSPECTIVE.horizonY + p * (PERSPECTIVE.playerY - PERSPECTIVE.horizonY);
-  const halfWidth =
-    PERSPECTIVE.farHalfWidth + p * (PERSPECTIVE.nearHalfWidth - PERSPECTIVE.farHalfWidth);
+  const halfWidth = Math.max(
+    14,
+    PERSPECTIVE.farHalfWidth + p * (PERSPECTIVE.nearHalfWidth - PERSPECTIVE.farHalfWidth)
+  );
   const sx = CANVAS_WIDTH * 0.5 + x * halfWidth;
-  const scale = halfWidth / PERSPECTIVE.nearHalfWidth;
+  const scale = Math.max(0.08, halfWidth / PERSPECTIVE.nearHalfWidth);
 
   return { sx, sy, scale, halfWidth, p };
 }
@@ -48,7 +50,6 @@ export function getSquadSpiralOffsets(count) {
   return SPIRAL_OFFSETS.slice(0, visible);
 }
 
-// Persistent save manager backed by localStorage
 export class SaveManager {
   static defaultData() {
     return {
@@ -71,14 +72,16 @@ export class SaveManager {
       if (!raw) return SaveManager.defaultData();
       const parsed = JSON.parse(raw);
       const base = SaveManager.defaultData();
+      const highestStage = Number.isFinite(parsed.highestStage)
+        ? Math.max(1, Math.floor(parsed.highestStage))
+        : base.highestStage;
+      const selectedStage = Number.isFinite(parsed.selectedStage)
+        ? Math.max(1, Math.min(highestStage, Math.floor(parsed.selectedStage)))
+        : base.selectedStage;
       return {
         coins: Number.isFinite(parsed.coins) ? Math.max(0, Math.floor(parsed.coins)) : base.coins,
-        highestStage: Number.isFinite(parsed.highestStage)
-          ? Math.max(1, Math.floor(parsed.highestStage))
-          : base.highestStage,
-        selectedStage: Number.isFinite(parsed.selectedStage)
-          ? Math.max(1, Math.floor(parsed.selectedStage))
-          : base.selectedStage,
+        highestStage,
+        selectedStage,
         muted: Boolean(parsed.muted),
         upgrades: {
           fireRate: Math.max(1, Math.floor(parsed.upgrades?.fireRate || 1)),
@@ -96,7 +99,7 @@ export class SaveManager {
     try {
       localStorage.setItem(GAME_CONSTANTS.saveKey, JSON.stringify(data));
     } catch {
-      // Ignore storage quota / private-mode errors
+      // Ignore storage quota or private mode restrictions
     }
   }
 
@@ -114,7 +117,7 @@ export class GameEngine {
     this.save = SaveManager.load();
     this.sound.setMuted(this.save.muted);
 
-    this.state = 'menu'; // 'menu' | 'playing' | 'paused' | 'victory' | 'defeat'
+    this.state = 'menu';
     this.stageConfig = getStageConfig(this.save.selectedStage);
 
     this.accumulator = 0;
@@ -139,6 +142,8 @@ export class GameEngine {
     this.weaponId = 'rifle';
     this.runCoins = 0;
     this.kills = 0;
+    this.streak = 0;
+    this.streakTimer = 0;
 
     this.fireTimer = 0;
     this.muzzleFlashTimer = 0;
@@ -164,6 +169,7 @@ export class GameEngine {
     this.bullets = [];
     this.beams = [];
     this.lightningArcs = [];
+    this.flyingCoins = [];
     this.particles = [];
     this.rings = [];
     this.floatingTexts = [];
@@ -184,13 +190,13 @@ export class GameEngine {
 
   _createAmbientParticles() {
     const arr = [];
-    for (let i = 0; i < 42; i++) {
+    for (let i = 0; i < 36; i++) {
       arr.push({
         x: Math.random() * CANVAS_WIDTH,
         y: Math.random() * 960,
-        size: 1.8 + Math.random() * 3.8,
-        speedX: (Math.random() - 0.5) * 24,
-        speedY: 16 + Math.random() * 38,
+        size: 1.8 + Math.random() * 3.5,
+        speedX: (Math.random() - 0.5) * 22,
+        speedY: 16 + Math.random() * 36,
         phase: Math.random() * Math.PI * 2,
       });
     }
@@ -304,13 +310,13 @@ export class GameEngine {
     const overdriveMult = this.powerups.overdrive > 0 ? 1.8 : 1.0;
     const magnetMult = this.powerups.magnet > 0 ? POWERUPS.magnet.damageBoost : 1.0;
     const droneBonus = this.powerups.drone > 0 ? 180 : 0;
-    const score =
-      this.squadCount * 22 * w.dpsFactor * dmgMult * frMult * overdriveMult * magnetMult + droneBonus;
-    return Math.round(score);
+    return Math.round(
+      this.squadCount * 22 * w.dpsFactor * dmgMult * frMult * overdriveMult * magnetMult + droneBonus
+    );
   }
 
   update(rawDt, keyboardDir = 0) {
-    const dt = Math.min(0.05, Math.max(0, rawDt));
+    const dt = Math.min(0.05, Math.max(0, Number.isFinite(rawDt) ? rawDt : 0));
     this.accumulator += dt;
     const fixed = GAME_CONSTANTS.fixedDt;
 
@@ -326,7 +332,7 @@ export class GameEngine {
 
     if (this.state === 'menu') {
       this.scrollOffset = (this.scrollOffset + dt * 0.34) % 1;
-      this.playerX = Math.sin(this.time * 0.7) * 0.12;
+      this.playerX = Math.sin(this.time * 0.7) * 0.14;
       return;
     }
 
@@ -345,22 +351,22 @@ export class GameEngine {
       return;
     }
 
-    // Smooth steering
     if (keyboardDir !== 0) {
       this.applyKeyboardMove(keyboardDir, dt);
     } else if (this.useTargetX) {
       const diff = this.targetX - this.playerX;
-      this.playerX += diff * Math.min(1, dt * 16);
-      if (Math.abs(diff) < 0.002) {
-        this.playerX = this.targetX;
-      }
+      this.playerX += diff * Math.min(1, dt * 18);
+      if (Math.abs(diff) < 0.002) this.playerX = this.targetX;
     }
 
-    // Calmer visual bridge scroll speed
-    const scrollRate = this.boss ? 0.34 : 0.66 * this.stageConfig.speedScale;
+    const scrollRate = this.boss ? 0.34 : 0.64 * this.stageConfig.speedScale;
     this.scrollOffset = (this.scrollOffset + dt * scrollRate) % 1;
 
-    // Stage progression & timeline spawns
+    if (this.streakTimer > 0) {
+      this.streakTimer = Math.max(0, this.streakTimer - dt);
+      if (this.streakTimer === 0) this.streak = 0;
+    }
+
     if (!this.bossTriggered) {
       this.stageElapsed += dt;
       this.progress = Math.min(
@@ -420,7 +426,6 @@ export class GameEngine {
           p.x = Math.random() * CANVAS_WIDTH;
         }
       } else if (pType === 'stars') {
-        // Stars twinkle in sky region
         p.phase += dt * 2.2;
       } else {
         p.y += p.speedY * dt * (pType === 'snow' || pType === 'petals' ? 0.65 : 0.42);
@@ -507,7 +512,7 @@ export class GameEngine {
             vz: w.projectileSpeed,
             damage: dmgPerProjectile,
             color: this.powerups.overdrive > 0 ? '#facc15' : w.color,
-            glow: this.powerups.overdrive > 0 ? '#fde047' : w.glow,
+            glow: this.powerups.overdrive > 0 ? '#fef08a' : w.glow,
             splashRadius: Math.max(
               w.splashRadius,
               this.powerups.explosive > 0 ? POWERUPS.explosive.splashRadius : 0
@@ -672,7 +677,6 @@ export class GameEngine {
 
       let consumed = false;
 
-      // Check Enemies
       for (const e of this.enemies) {
         if (e.dead || b.hitIds.has(e.id)) continue;
         if (Math.abs(b.z - e.z) < 0.06 && Math.abs(b.x - e.x) < e.radius + 0.045) {
@@ -701,7 +705,6 @@ export class GameEngine {
         continue;
       }
 
-      // Check Boss
       if (this.boss && !this.boss.dead && !b.hitIds.has(-100)) {
         if (
           Math.abs(b.z - this.boss.z) < 0.08 &&
@@ -717,7 +720,6 @@ export class GameEngine {
         }
       }
 
-      // Check Barricades / Supply Crates
       for (const bar of this.barricades) {
         if (bar.destroyed || b.hitIds.has(bar.id)) continue;
         if (Math.abs(b.z - bar.z) < 0.055 && Math.abs(b.x - bar.x) < bar.width * 0.5) {
@@ -739,7 +741,6 @@ export class GameEngine {
         continue;
       }
 
-      // Check Shootable Math Gates
       for (const g of this.gates) {
         if (g.triggered || g.z > 0.96 || b.hitIds.has(g.id)) continue;
         if (Math.abs(b.z - g.z) < 0.05 && Math.abs(b.x - g.x) < g.width * 0.5) {
@@ -801,7 +802,7 @@ export class GameEngine {
           x: slot.x,
           baseX: slot.x,
           width: gDef.moving ? 0.72 : slot.width,
-          z: 1.04,
+          z: 1.02,
           moving: Boolean(gDef.moving),
           moveAmp: gDef.moveAmp || 0.32,
           moveFreq: gDef.moveFreq || 1.4,
@@ -816,19 +817,19 @@ export class GameEngine {
     } else if (ev.type === 'wave') {
       for (let i = 0; i < ev.count; i++) {
         const typeId = ev.enemyTypes[i % ev.enemyTypes.length];
-        let x = (Math.random() - 0.5) * 1.44;
-        let zOffset = Math.random() * 0.24;
+        let x = (Math.random() - 0.5) * 1.42;
+        let zOffset = Math.random() * 0.2;
 
         if (ev.formation === 'columns') {
           const lane = (i % 3) - 1;
           x = lane * 0.54 + (Math.random() - 0.5) * 0.16;
-          zOffset = Math.floor(i / 3) * 0.07;
+          zOffset = Math.floor(i / 3) * 0.065;
         } else if (ev.formation === 'vshape') {
           const spread = (i / Math.max(1, ev.count - 1)) * 2 - 1;
           x = spread * 0.7;
-          zOffset = Math.abs(spread) * 0.16;
+          zOffset = Math.abs(spread) * 0.14;
         }
-        this._spawnEnemy(typeId, x, 1.04 + zOffset);
+        this._spawnEnemy(typeId, x, 1.02 + zOffset);
       }
     } else if (ev.type === 'barricades') {
       const laneXs = [-0.63, 0, 0.63];
@@ -840,7 +841,7 @@ export class GameEngine {
           id: barId,
           x,
           width: 0.57,
-          z: 1.04,
+          z: 1.02,
           hp: lane.hp,
           maxHp: lane.hp,
           flashTimer: 0,
@@ -852,7 +853,7 @@ export class GameEngine {
           id: this.nextId++,
           barricadeId: barId,
           x,
-          z: 1.09,
+          z: 1.07,
           reward: lane.reward,
           collected: false,
           isCoinToken: false,
@@ -865,7 +866,7 @@ export class GameEngine {
         id: barId,
         x: ev.x,
         width: 0.52,
-        z: 1.04,
+        z: 1.02,
         hp: ev.hp,
         maxHp: ev.hp,
         flashTimer: 0,
@@ -877,7 +878,7 @@ export class GameEngine {
         id: this.nextId++,
         barricadeId: barId,
         x: ev.x,
-        z: 1.09,
+        z: 1.07,
         reward: ev.reward,
         collected: false,
         isCoinToken: false,
@@ -887,12 +888,12 @@ export class GameEngine {
       const count = ev.count || 6;
       for (let i = 0; i < count; i++) {
         const frac = i / Math.max(1, count - 1);
-        const x = Math.sin(frac * Math.PI * 1.4) * (ev.amplitude || 0.45) * (ev.direction || 1);
+        const x = Math.sin(frac * Math.PI * 1.4) * (ev.amplitude || 0.44) * (ev.direction || 1);
         this.rewards.push({
           id: this.nextId++,
           barricadeId: null,
           x,
-          z: 1.04 + i * 0.075,
+          z: 1.02 + i * 0.065,
           reward: { type: 'coins', amount: ev.coinValue || 10 },
           collected: false,
           isCoinToken: true,
@@ -920,6 +921,7 @@ export class GameEngine {
       age: 0,
       phase: Math.random() * Math.PI * 2,
       flashTimer: 0,
+      hitScale: 1,
       chillTimer: 0,
       dead: false,
     });
@@ -940,17 +942,15 @@ export class GameEngine {
       const prev = g.value;
       g.value += 1;
       ticked = true;
-      if (prev < 0 && g.value >= 0) {
-        flipped = true;
-      }
+      if (prev < 0 && g.value >= 0) flipped = true;
     }
 
     if (ticked) {
-      g.popScale = flipped ? 1.26 : 1.12;
+      g.popScale = flipped ? 1.28 : 1.14;
       this.sound.playGateTick(g.value, flipped);
-      this._spawnParticles(g.x, g.z, flipped ? '#10b981' : '#ffffff', flipped ? 12 : 4);
+      this._spawnParticles(g.x, g.z, flipped ? '#2ed573' : '#ffffff', flipped ? 14 : 4);
       if (flipped) {
-        this._spawnFloatingText(g.x, g.z, 'FLIPPED +', '#34d399', 1.2);
+        this._spawnFloatingText(g.x, g.z, 'FLIPPED +!', '#2ed573', 1.25);
       }
     }
     return true;
@@ -978,9 +978,7 @@ export class GameEngine {
         }
       }
 
-      if (g.z < -0.15) {
-        this.gates.splice(i, 1);
-      }
+      if (g.z < -0.15) this.gates.splice(i, 1);
     }
   }
 
@@ -989,8 +987,8 @@ export class GameEngine {
       this.weaponId = g.weaponId;
       const w = WEAPONS[g.weaponId];
       this.sound.playWeaponSwap();
-      this._spawnParticles(this.playerX, 0.02, w.color, 16);
-      this._spawnFloatingText(this.playerX, 0.06, `${w.shortName}`, w.glow, 1.3);
+      this._spawnParticles(this.playerX, 0.02, w.color, 18);
+      this._spawnFloatingText(this.playerX, 0.06, `${w.shortName}!`, w.glow, 1.32);
       this.onEvent('hudUpdate');
       return;
     }
@@ -1002,20 +1000,20 @@ export class GameEngine {
 
     if (g.kind === 'mystery') {
       const roll = Math.random();
-      if (roll < 0.42 && g.weaponId) {
+      if (roll < 0.44 && g.weaponId) {
         this.weaponId = g.weaponId;
         const w = WEAPONS[g.weaponId];
         this.sound.playWeaponSwap();
-        this._spawnParticles(this.playerX, 0.02, '#a855f7', 18);
-        this._spawnFloatingText(this.playerX, 0.06, `? ${w.shortName}`, '#e879f9', 1.3);
+        this._spawnParticles(this.playerX, 0.02, '#c084fc', 18);
+        this._spawnFloatingText(this.playerX, 0.06, `${w.shortName}!`, '#e879f9', 1.32);
       } else if (roll < 0.78 && g.powerupId) {
         this._grantPowerup(g.powerupId);
       } else {
         const bonus = 8;
         this.squadCount = Math.min(GAME_CONSTANTS.maxSquadSize, this.squadCount + bonus);
         this.sound.playGatePass(true);
-        this._spawnParticles(this.playerX, 0.02, '#34d399', 18);
-        this._spawnFloatingText(this.playerX, 0.06, `+${bonus} REINFORCE`, '#34d399', 1.3);
+        this._spawnParticles(this.playerX, 0.02, '#2ed573', 18);
+        this._spawnFloatingText(this.playerX, 0.06, `+${bonus} SQUAD!`, '#2ed573', 1.32);
       }
       this.onEvent('hudUpdate');
       return;
@@ -1027,19 +1025,19 @@ export class GameEngine {
       const delta = this.squadCount - before;
       this.sound.playGatePass(true);
       this._spawnParticles(this.playerX, 0.02, '#facc15', 20);
-      this._spawnFloatingText(this.playerX, 0.06, `×${g.value} (+${delta})`, '#fde047', 1.35);
+      this._spawnFloatingText(this.playerX, 0.06, `×${g.value} (+${delta})`, '#fde047', 1.38);
     } else {
       const val = g.value;
       if (val >= 0) {
         this.squadCount = Math.min(GAME_CONSTANTS.maxSquadSize, this.squadCount + val);
         this.sound.playGatePass(true);
-        this._spawnParticles(this.playerX, 0.02, '#10b981', 14);
-        this._spawnFloatingText(this.playerX, 0.06, `+${val} SQUAD`, '#34d399', 1.22);
+        this._spawnParticles(this.playerX, 0.02, '#2ed573', 16);
+        this._spawnFloatingText(this.playerX, 0.06, `+${val} SQUAD`, '#2ed573', 1.24);
       } else {
         const loss = Math.abs(val);
         this._damageSquad(loss, false);
         this.sound.playGatePass(false);
-        this._spawnFloatingText(this.playerX, 0.06, `${val} SQUAD`, '#f87171', 1.22);
+        this._spawnFloatingText(this.playerX, 0.06, `${val} SQUAD`, '#ff4757', 1.24);
       }
     }
     this.onEvent('hudUpdate');
@@ -1049,12 +1047,10 @@ export class GameEngine {
     const cfg = POWERUPS[powerupId];
     if (!cfg) return;
     this.powerups[powerupId] = cfg.duration;
-    if (powerupId === 'shield') {
-      this.powerups.shieldHits = cfg.maxHits;
-    }
+    if (powerupId === 'shield') this.powerups.shieldHits = cfg.maxHits;
     this.sound.playPowerup();
     this._spawnParticles(this.playerX, 0.03, cfg.color, 18);
-    this._spawnFloatingText(this.playerX, 0.07, `${cfg.shortName}`, cfg.glow, 1.28);
+    this._spawnFloatingText(this.playerX, 0.07, `${cfg.shortName}!`, cfg.glow, 1.3);
     this.onEvent('hudUpdate');
   }
 
@@ -1065,7 +1061,7 @@ export class GameEngine {
     this.sound.playEnemyHit();
 
     if (Math.random() < 0.3) {
-      this._spawnFloatingText(bar.x + (Math.random() - 0.5) * 0.14, bar.z, `-${Math.ceil(dmg)}`, '#fde68a', 0.8);
+      this._spawnFloatingText(bar.x + (Math.random() - 0.5) * 0.14, bar.z, `-${Math.ceil(dmg)}`, '#fde68a', 0.84);
     }
 
     if (bar.hp <= 0) {
@@ -1075,7 +1071,7 @@ export class GameEngine {
       this._addShake(0.18, 6);
       this._spawnParticles(bar.x, bar.z, bar.isCrate ? '#38bdf8' : '#f59e0b', 16);
       this._spawnParticles(bar.x, bar.z, '#94a3b8', 10);
-      this._spawnFloatingText(bar.x, bar.z + 0.02, bar.isCrate ? 'CRATE OPEN' : 'BREACHED', '#fde047', 1.12);
+      this._spawnFloatingText(bar.x, bar.z + 0.02, bar.isCrate ? 'OPENED!' : 'SMASHED!', '#fde047', 1.15);
     }
   }
 
@@ -1097,9 +1093,7 @@ export class GameEngine {
         }
       }
 
-      if (bar.z < -0.15) {
-        this.barricades.splice(i, 1);
-      }
+      if (bar.z < -0.15) this.barricades.splice(i, 1);
     }
   }
 
@@ -1111,17 +1105,16 @@ export class GameEngine {
       const r = this.rewards[i];
       r.z -= speed * dt;
 
-      // Magnet Surge gently pulls loose coins & unblocked loot horizontally toward the squad
-      if (magnetOn && r.z < 0.45 && r.z > -0.02) {
+      if (magnetOn && r.z < 0.48 && r.z > -0.02) {
         const blocked =
           r.barricadeId && this.barricades.some((b) => b.id === r.barricadeId && !b.destroyed);
         if (!blocked) {
-          r.x += (this.playerX - r.x) * Math.min(1, dt * 6.5);
+          r.x += (this.playerX - r.x) * Math.min(1, dt * 7);
         }
       }
 
       if (!r.collected && r.z <= 0.05 && r.z >= -0.06) {
-        const pickupW = r.isCoinToken ? 0.24 : 0.34;
+        const pickupW = r.isCoinToken ? 0.25 : 0.34;
         if (Math.abs(this.playerX - r.x) <= pickupW) {
           r.collected = true;
           const rw = r.reward;
@@ -1132,7 +1125,7 @@ export class GameEngine {
             const w = WEAPONS[rw.weaponId];
             this.sound.playWeaponSwap();
             this._spawnParticles(r.x, 0.04, w.color, 16);
-            this._spawnFloatingText(r.x, 0.07, `${w.shortName}`, w.glow, 1.28);
+            this._spawnFloatingText(r.x, 0.07, `${w.shortName}!`, w.glow, 1.3);
           } else if (rw.type === 'powerup') {
             this._grantPowerup(rw.powerupId);
           }
@@ -1140,9 +1133,7 @@ export class GameEngine {
         }
       }
 
-      if (r.z < -0.15 || r.collected) {
-        this.rewards.splice(i, 1);
-      }
+      if (r.z < -0.15 || r.collected) this.rewards.splice(i, 1);
     }
   }
 
@@ -1150,32 +1141,38 @@ export class GameEngine {
     if (e.dead) return;
     e.hp -= dmg;
     e.flashTimer = 0.08;
-    if (slowFactor < 1) {
-      e.chillTimer = 2.6;
-    }
+    e.hitScale = 1.18;
+    if (slowFactor < 1) e.chillTimer = 2.6;
 
     this.sound.playEnemyHit();
 
-    if (Math.random() < 0.36 || e.hp <= 0) {
+    if (Math.random() < 0.34 || e.hp <= 0) {
       this._spawnFloatingText(
         e.x + (Math.random() - 0.5) * 0.08,
         e.z + 0.02,
         `${Math.ceil(dmg)}`,
-        slowFactor < 1 ? '#67e8f9' : '#f8fafc',
-        e.typeId === 'brute' ? 0.96 : 0.82
+        slowFactor < 1 ? '#67e8f9' : '#ffffff',
+        e.typeId === 'brute' ? 0.98 : 0.84
       );
     }
 
-    if (explosive) {
-      this._spawnParticles(e.x, e.z, '#f97316', 5);
-    }
+    if (explosive) this._spawnParticles(e.x, e.z, '#f97316', 5);
 
     if (e.hp <= 0) {
       e.dead = true;
       this.kills++;
+      this.streak++;
+      this.streakTimer = 2.2;
+
+      if (this.streak === 10 || this.streak === 25 || this.streak === 50) {
+        this.sound.playStreak();
+        this._spawnFloatingText(this.playerX, 0.14, `${this.streak}× STREAK!`, '#fde047', 1.35);
+      }
+
       const def = ENEMIES[e.typeId];
-      this._spawnParticles(e.x, e.z, def.bodyColor, e.typeId === 'brute' || e.typeId === 'rioter' ? 14 : 8);
-      this._awardCoins(e.coins, e.x, e.z, e.typeId === 'brute' || e.typeId === 'rioter');
+      this._spawnParticles(e.x, e.z, def.bodyColor, e.typeId === 'brute' || e.typeId === 'rioter' ? 14 : 9);
+      const streakMult = this.streak >= 25 ? 1.3 : this.streak >= 10 ? 1.15 : 1.0;
+      this._awardCoins(Math.round(e.coins * streakMult), e.x, e.z, e.typeId === 'brute' || e.typeId === 'rioter');
       if (e.typeId === 'brute') {
         this._addShake(0.14, 4.5);
         this.sound.playExplosion(false);
@@ -1193,9 +1190,10 @@ export class GameEngine {
 
       e.age += dt;
       if (e.flashTimer > 0) e.flashTimer = Math.max(0, e.flashTimer - dt);
+      if (e.hitScale > 1) e.hitScale = Math.max(1, e.hitScale - dt * 2.4);
       if (e.chillTimer > 0) e.chillTimer = Math.max(0, e.chillTimer - dt);
 
-      const speedMult = e.chillTimer > 0 ? 0.5 : 1.0;
+      const speedMult = e.chillTimer > 0 ? 0.48 : 1.0;
       e.z -= e.speed * speedMult * dt;
 
       if (e.typeId === 'sprinter' || e.typeId === 'crawler') {
@@ -1216,9 +1214,9 @@ export class GameEngine {
           if (e.typeId === 'bomber') {
             this.sound.playExplosion(false);
             this._addShake(0.22, 7);
-            this._spawnRing(e.x, e.z, ENEMIES.bomber.blastRadius, '#84cc16');
-            this._spawnParticles(e.x, e.z, '#bef264', 16);
-            this._spawnFloatingText(e.x, 0.05, 'TOXIC BLAST', '#bef264', 1.15);
+            this._spawnRing(e.x, e.z, ENEMIES.bomber.blastRadius, '#a3e635');
+            this._spawnParticles(e.x, e.z, '#d9f99d', 16);
+            this._spawnFloatingText(e.x, 0.05, 'TOXIC POP!', '#d9f99d', 1.18);
           } else {
             this._spawnParticles(e.x, e.z, ENEMIES[e.typeId].bodyColor, 9);
           }
@@ -1228,22 +1226,19 @@ export class GameEngine {
         }
       }
 
-      if (e.z < -0.14) {
-        this.enemies.splice(i, 1);
-      }
+      if (e.z < -0.14) this.enemies.splice(i, 1);
     }
   }
 
   _triggerBoss() {
     this.bossTriggered = true;
-    this.bossBannerTimer = 2.4;
+    this.bossBannerTimer = 2.3;
     this.sound.playBossRoar();
     this._addShake(0.4, 9);
 
     const bDef = this.stageConfig.boss;
     this.boss = {
       name: bDef.name,
-      title: bDef.title,
       style: bDef.style,
       hp: bDef.hp,
       maxHp: bDef.hp,
@@ -1252,7 +1247,7 @@ export class GameEngine {
       secondaryColor: bDef.secondaryColor,
       accentColor: bDef.accentColor,
       x: 0,
-      z: 1.05,
+      z: 1.02,
       targetZ: 0.52,
       radius: 0.25,
       age: 0,
@@ -1273,9 +1268,7 @@ export class GameEngine {
     if (!this.boss || this.boss.dead) return;
     this.boss.hp -= dmg;
     this.boss.flashTimer = 0.07;
-    if (slowFactor < 1) {
-      this.boss.chillTimer = 2.0;
-    }
+    if (slowFactor < 1) this.boss.chillTimer = 2.0;
 
     if (Math.random() < 0.32) {
       this._spawnFloatingText(
@@ -1311,7 +1304,7 @@ export class GameEngine {
         );
       }
       this._awardCoins(this.boss.coinReward, this.boss.x, this.boss.z, true);
-      this._spawnFloatingText(this.boss.x, this.boss.z, 'TARGET ELIMINATED', '#fde047', 1.45);
+      this._spawnFloatingText(this.boss.x, this.boss.z, 'BOSS DEFEATED!', '#fde047', 1.48);
       this.victoryDelayTimer = 1.35;
       this.onEvent('hudUpdate');
     }
@@ -1326,7 +1319,7 @@ export class GameEngine {
     if (b.chillTimer > 0) b.chillTimer = Math.max(0, b.chillTimer - dt);
     if (b.slamAnim > 0) b.slamAnim = Math.max(0, b.slamAnim - dt);
 
-    const speedMult = b.chillTimer > 0 ? 0.6 : 1.0;
+    const speedMult = b.chillTimer > 0 ? 0.58 : 1.0;
 
     if (b.z > b.targetZ) {
       b.z = Math.max(b.targetZ, b.z - 0.17 * dt);
@@ -1376,7 +1369,6 @@ export class GameEngine {
     const pattern = boss.attackCount > 0 ? boss.attackCount % 4 : 1;
 
     if (pattern === 0) {
-      // Summon flank minions
       this.sound.playBossRoar();
       boss.slamAnim = 0.45;
       const mix = this.stageConfig.enemyMix;
@@ -1385,7 +1377,6 @@ export class GameEngine {
         this._spawnEnemy(mix[i % mix.length], lane + (Math.random() - 0.5) * 0.18, boss.z + 0.04 + i * 0.04);
       }
     } else if (pattern === 2) {
-      // Staggered Orb Barrage across 2 lanes with clean dodge rhythm
       this.sound.playBossTelegraph();
       boss.slamAnim = 0.35;
       const safe = Math.floor(Math.random() * 3);
@@ -1397,7 +1388,7 @@ export class GameEngine {
           x: laneXs[l],
           width: 0.36,
           z: boss.z + idx * 0.14,
-          speed: 0.44 * this.stageConfig.speedScale,
+          speed: 0.43 * this.stageConfig.speedScale,
           color: boss.accentColor,
           isOrb: true,
           hit: false,
@@ -1405,7 +1396,6 @@ export class GameEngine {
         idx++;
       }
     } else {
-      // Telegraphed Lane Slam (calmer 1.55s telegraph so dodging feels fair and crisp)
       const safeLaneIdx = Math.floor(Math.random() * 3);
       const dangerLanes = [0, 1, 2].filter((idx) => idx !== safeLaneIdx);
       const chosen =
@@ -1442,7 +1432,7 @@ export class GameEngine {
             x: tg.x,
             width: tg.width * 0.85,
             z: this.boss.z,
-            speed: 0.54 * this.stageConfig.speedScale,
+            speed: 0.52 * this.stageConfig.speedScale,
             color: tg.color,
             isOrb: false,
             hit: false,
@@ -1465,9 +1455,7 @@ export class GameEngine {
         }
       }
 
-      if (h.z < -0.14) {
-        this.bossHazards.splice(i, 1);
-      }
+      if (h.z < -0.14) this.bossHazards.splice(i, 1);
     }
   }
 
@@ -1477,20 +1465,20 @@ export class GameEngine {
       this.shieldFlashTimer = 0.22;
       this.sound.playShieldBlock();
       this._spawnParticles(this.playerX, 0.03, '#22d3ee', 12);
-      this._spawnFloatingText(this.playerX, 0.08, 'SHIELDED', '#67e8f9', 1.1);
-      if (this.powerups.shieldHits <= 0) {
-        this.powerups.shield = 0;
-      }
+      this._spawnFloatingText(this.playerX, 0.08, 'SHIELDED!', '#67e8f9', 1.12);
+      if (this.powerups.shieldHits <= 0) this.powerups.shield = 0;
       this.onEvent('hudUpdate');
       return;
     }
 
     this.squadCount = Math.max(0, this.squadCount - amount);
+    this.streak = 0;
+    this.streakTimer = 0;
     this.damageFlashTimer = 0.16;
     this._addShake(0.16, 5.5);
     this.sound.playSquadHurt();
-    this._spawnParticles(this.playerX, 0.02, '#ef4444', 9);
-    this._spawnFloatingText(this.playerX, 0.06, `-${amount}`, '#f87171', 1.12);
+    this._spawnParticles(this.playerX, 0.02, '#ff4757', 9);
+    this._spawnFloatingText(this.playerX, 0.06, `-${amount}`, '#ff6b81', 1.14);
     this.onEvent('hudUpdate');
   }
 
@@ -1499,8 +1487,22 @@ export class GameEngine {
     const total = Math.max(1, Math.round(baseAmount * revMult));
     this.runCoins += total;
     this.sound.playCoin();
-    this._spawnParticles(x, z, '#facc15', bigBurst ? 14 : 5);
-    this._spawnFloatingText(x, z + 0.04, `+${total}`, '#fde047', bigBurst ? 1.18 : 0.92);
+
+    // Spawn juicy flying coin orbs arcing toward top-right coin counter
+    const p = project(x, z);
+    const orbCount = bigBurst ? 5 : 2;
+    for (let i = 0; i < orbCount; i++) {
+      if (this.flyingCoins.length > 26) break;
+      this.flyingCoins.push({
+        sx: p.sx + (Math.random() - 0.5) * 26,
+        sy: p.sy - 16 * p.scale + (Math.random() - 0.5) * 18,
+        t: 0,
+        dur: 0.46 + i * 0.06,
+      });
+    }
+
+    this._spawnParticles(x, z, '#facc15', bigBurst ? 12 : 4);
+    this._spawnFloatingText(x, z + 0.04, `+${total}`, '#fde047', bigBurst ? 1.2 : 0.94);
     this.onEvent('hudUpdate');
   }
 
@@ -1532,6 +1534,7 @@ export class GameEngine {
   _spawnParticles(x, z, color, count = 8) {
     const proj = project(x, z);
     for (let i = 0; i < count; i++) {
+      if (this.particles.length > 160) this.particles.shift();
       const ang = Math.random() * Math.PI * 2;
       const spd = 42 + Math.random() * 175 * proj.scale;
       this.particles.push({
@@ -1552,7 +1555,7 @@ export class GameEngine {
     this.rings.push({
       sx: proj.sx,
       sy: proj.sy - 10 * proj.scale,
-      maxRadius: radius * proj.halfWidth * 1.45,
+      maxRadius: Math.max(12, radius * proj.halfWidth * 1.45),
       color,
       life: 0.28,
       maxLife: 0.28,
@@ -1560,9 +1563,7 @@ export class GameEngine {
   }
 
   _spawnFloatingText(x, z, text, color = '#ffffff', scale = 1.0) {
-    if (this.floatingTexts.length > 34) {
-      this.floatingTexts.shift();
-    }
+    if (this.floatingTexts.length > 32) this.floatingTexts.shift();
     const proj = project(x, z);
     this.floatingTexts.push({
       sx: proj.sx,
@@ -1589,6 +1590,12 @@ export class GameEngine {
     for (let i = this.lightningArcs.length - 1; i >= 0; i--) {
       this.lightningArcs[i].life -= dt;
       if (this.lightningArcs[i].life <= 0) this.lightningArcs.splice(i, 1);
+    }
+
+    for (let i = this.flyingCoins.length - 1; i >= 0; i--) {
+      const c = this.flyingCoins[i];
+      c.t += dt;
+      if (c.t >= c.dur) this.flyingCoins.splice(i, 1);
     }
 
     for (let i = this.particles.length - 1; i >= 0; i--) {

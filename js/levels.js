@@ -1,40 +1,39 @@
-// 12 visually distinct stages + infinite scaling after Stage 12 + rich tactical timelines
+// 12 vibrant, distinct bridge worlds + infinite scaling after Stage 12
 
 export const STAGES = [
   {
     id: 1,
     name: 'Golden Bay Bridge',
-    subtitle: 'Coastal Suspension Span',
+    subtitle: 'Sunny Coastal Span',
     duration: 42,
     hpScale: 1.0,
     speedScale: 1.0,
     coinScale: 1.0,
     palette: {
-      skyTop: '#0e76d8',
-      skyMid: '#4bb8f8',
-      skyBottom: '#c5f0ff',
-      fogColor: 'rgba(197, 240, 255, 0.55)',
-      sunColor: '#fff9d6',
-      sunGlow: 'rgba(255, 243, 176, 0.55)',
-      waterTop: '#007ea7',
-      waterBottom: '#00c2cb',
-      waterShimmer: 'rgba(255, 255, 255, 0.42)',
-      deckColor: '#3d4752',
+      skyTop: '#0ea5e9',
+      skyMid: '#5cd2ff',
+      skyBottom: '#d8f6ff',
+      fogColor: 'rgba(216, 246, 255, 0.5)',
+      sunColor: '#fffbeb',
+      sunGlow: 'rgba(254, 240, 138, 0.65)',
+      waterTop: '#0284c7',
+      waterBottom: '#06b6d4',
+      waterShimmer: 'rgba(255, 255, 255, 0.45)',
+      deckColor: '#475569',
       deckStripe: '#facc15',
-      curbColor: '#cbd5e1',
-      railColor: '#dc2626',
-      railHighlight: '#f87171',
-      towerColor: '#b91c1c',
+      curbColor: '#e2e8f0',
+      railColor: '#ef4444',
+      railHighlight: '#fca5a5',
+      towerColor: '#dc2626',
       accentTheme: 'suspension',
       particleType: 'none',
-      horizonColor: '#2563eb',
+      horizonColor: '#38bdf8',
     },
     boss: {
       name: 'Giant Bat Brute',
-      title: 'BRIDGE CRUSHER',
       style: 'batBrute',
-      hp: 1350,
-      coinReward: 170,
+      hp: 1300,
+      coinReward: 175,
       primaryColor: '#6366f1',
       secondaryColor: '#f43f5e',
       accentColor: '#f59e0b',
@@ -45,39 +44,38 @@ export const STAGES = [
   },
   {
     id: 2,
-    name: 'Sunset Canyon Overpass',
+    name: 'Sunset Canyon',
     subtitle: 'Golden Highway Gorge',
     duration: 44,
-    hpScale: 1.32,
+    hpScale: 1.3,
     speedScale: 1.03,
     coinScale: 1.25,
     palette: {
-      skyTop: '#6d28d9',
-      skyMid: '#ec4899',
-      skyBottom: '#fdba74',
-      fogColor: 'rgba(253, 186, 116, 0.48)',
+      skyTop: '#7c3aed',
+      skyMid: '#f43f5e',
+      skyBottom: '#fed7aa',
+      fogColor: 'rgba(254, 215, 170, 0.45)',
       sunColor: '#fef08a',
-      sunGlow: 'rgba(251, 146, 60, 0.62)',
-      waterTop: '#9a3412',
-      waterBottom: '#ea580c',
-      waterShimmer: 'rgba(254, 240, 138, 0.34)',
-      deckColor: '#443c42',
+      sunGlow: 'rgba(251, 146, 60, 0.65)',
+      waterTop: '#c2410c',
+      waterBottom: '#fb923c',
+      waterShimmer: 'rgba(254, 240, 138, 0.38)',
+      deckColor: '#52444a',
       deckStripe: '#fde047',
-      curbColor: '#e2b49a',
-      railColor: '#d97706',
-      railHighlight: '#fde68a',
-      towerColor: '#b45309',
+      curbColor: '#fed7aa',
+      railColor: '#f59e0b',
+      railHighlight: '#fef08a',
+      towerColor: '#ea580c',
       accentTheme: 'lamps',
       particleType: 'dust',
-      horizonColor: '#9f1239',
+      horizonColor: '#be123c',
     },
     boss: {
       name: 'Canyon Crusher',
-      title: 'DUST TITAN',
       style: 'batBrute',
-      hp: 1950,
-      coinReward: 220,
-      primaryColor: '#c2410c',
+      hp: 1900,
+      coinReward: 230,
+      primaryColor: '#ea580c',
       secondaryColor: '#facc15',
       accentColor: '#ef4444',
       attackInterval: 3.45,
@@ -87,38 +85,37 @@ export const STAGES = [
   },
   {
     id: 3,
-    name: 'Neon Harbor Causeway',
-    subtitle: 'Twilight Metro Bay',
+    name: 'Neon Harbor',
+    subtitle: 'Twilight Cyber Bay',
     duration: 45,
-    hpScale: 1.7,
+    hpScale: 1.68,
     speedScale: 1.05,
     coinScale: 1.55,
     palette: {
-      skyTop: '#1e1b4b',
-      skyMid: '#4c1d95',
-      skyBottom: '#f43f5e',
-      fogColor: 'rgba(139, 92, 246, 0.42)',
+      skyTop: '#2e1065',
+      skyMid: '#6d28d9',
+      skyBottom: '#fb7185',
+      fogColor: 'rgba(167, 139, 250, 0.4)',
       sunColor: '#38bdf8',
-      sunGlow: 'rgba(56, 189, 248, 0.5)',
-      waterTop: '#0f172a',
-      waterBottom: '#1e3a8a',
-      waterShimmer: 'rgba(34, 211, 238, 0.42)',
-      deckColor: '#1e293b',
+      sunGlow: 'rgba(56, 189, 248, 0.55)',
+      waterTop: '#172554',
+      waterBottom: '#1d4ed8',
+      waterShimmer: 'rgba(34, 211, 238, 0.46)',
+      deckColor: '#273244',
       deckStripe: '#22d3ee',
-      curbColor: '#475569',
+      curbColor: '#64748b',
       railColor: '#06b6d4',
       railHighlight: '#a5f3fc',
-      towerColor: '#312e81',
+      towerColor: '#4338ca',
       accentTheme: 'neonPylons',
       particleType: 'sparks',
-      horizonColor: '#0f172a',
+      horizonColor: '#1e1b4b',
     },
     boss: {
       name: 'Riot Juggernaut',
-      title: 'HARBOR ENFORCER',
       style: 'juggernaut',
-      hp: 2650,
-      coinReward: 280,
+      hp: 2600,
+      coinReward: 290,
       primaryColor: '#2563eb',
       secondaryColor: '#22d3ee',
       accentColor: '#f43f5e',
@@ -129,23 +126,23 @@ export const STAGES = [
   },
   {
     id: 4,
-    name: 'Industrial Dam Crossing',
+    name: 'Industrial Dam',
     subtitle: 'High-Voltage Spillway',
     duration: 46,
-    hpScale: 2.15,
+    hpScale: 2.12,
     speedScale: 1.07,
     coinScale: 1.9,
     palette: {
-      skyTop: '#b45309',
-      skyMid: '#f59e0b',
+      skyTop: '#d97706',
+      skyMid: '#fbbf24',
       skyBottom: '#fef3c7',
       fogColor: 'rgba(254, 243, 199, 0.45)',
       sunColor: '#fffbeb',
-      sunGlow: 'rgba(251, 191, 36, 0.5)',
-      waterTop: '#0369a1',
+      sunGlow: 'rgba(251, 191, 36, 0.55)',
+      waterTop: '#0284c7',
       waterBottom: '#38bdf8',
-      waterShimmer: 'rgba(255, 255, 255, 0.52)',
-      deckColor: '#475569',
+      waterShimmer: 'rgba(255, 255, 255, 0.58)',
+      deckColor: '#525b66',
       deckStripe: '#facc15',
       curbColor: '#facc15',
       railColor: '#1e293b',
@@ -157,11 +154,10 @@ export const STAGES = [
     },
     boss: {
       name: 'Toxic Goliath',
-      title: 'SLUDGE COLOSSUS',
       style: 'toxicGoliath',
-      hp: 3450,
-      coinReward: 350,
-      primaryColor: '#16a34a',
+      hp: 3400,
+      coinReward: 360,
+      primaryColor: '#22c55e',
       secondaryColor: '#bef264',
       accentColor: '#f59e0b',
       attackInterval: 3.25,
@@ -174,20 +170,20 @@ export const STAGES = [
     name: 'Glacier Viaduct',
     subtitle: 'Frozen Alpine Span',
     duration: 47,
-    hpScale: 2.72,
+    hpScale: 2.68,
     speedScale: 1.09,
     coinScale: 2.3,
     palette: {
       skyTop: '#0284c7',
       skyMid: '#7dd3fc',
       skyBottom: '#f0f9ff',
-      fogColor: 'rgba(240, 249, 255, 0.58)',
+      fogColor: 'rgba(240, 249, 255, 0.55)',
       sunColor: '#ffffff',
       sunGlow: 'rgba(186, 230, 253, 0.72)',
       waterTop: '#0ea5e9',
       waterBottom: '#bae6fd',
-      waterShimmer: 'rgba(255, 255, 255, 0.7)',
-      deckColor: '#475569',
+      waterShimmer: 'rgba(255, 255, 255, 0.72)',
+      deckColor: '#4e6073',
       deckStripe: '#67e8f9',
       curbColor: '#e0f2fe',
       railColor: '#38bdf8',
@@ -199,10 +195,9 @@ export const STAGES = [
     },
     boss: {
       name: 'Frost Juggernaut',
-      title: 'GLACIER WARDEN',
       style: 'juggernaut',
-      hp: 4400,
-      coinReward: 430,
+      hp: 4350,
+      coinReward: 440,
       primaryColor: '#0284c7',
       secondaryColor: '#e0f2fe',
       accentColor: '#818cf8',
@@ -214,22 +209,22 @@ export const STAGES = [
   {
     id: 6,
     name: 'Volcanic Causeway',
-    subtitle: 'Molten Basalt Span',
+    subtitle: 'Molten Magma Bridge',
     duration: 48,
-    hpScale: 3.4,
+    hpScale: 3.35,
     speedScale: 1.11,
-    coinScale: 2.75,
+    coinScale: 2.8,
     palette: {
-      skyTop: '#3b0764',
-      skyMid: '#b91c1c',
+      skyTop: '#4c0519',
+      skyMid: '#dc2626',
       skyBottom: '#fb923c',
       fogColor: 'rgba(251, 146, 60, 0.42)',
       sunColor: '#fde047',
-      sunGlow: 'rgba(234, 88, 12, 0.65)',
-      waterTop: '#dc2626',
+      sunGlow: 'rgba(234, 88, 12, 0.68)',
+      waterTop: '#ef4444',
       waterBottom: '#f97316',
-      waterShimmer: 'rgba(254, 240, 138, 0.7)',
-      deckColor: '#27272a',
+      waterShimmer: 'rgba(254, 240, 138, 0.75)',
+      deckColor: '#2e2e35',
       deckStripe: '#f97316',
       curbColor: '#ef4444',
       railColor: '#18181b',
@@ -237,14 +232,13 @@ export const STAGES = [
       towerColor: '#27272a',
       accentTheme: 'volcanic',
       particleType: 'embers',
-      horizonColor: '#450a0a',
+      horizonColor: '#7f1d1d',
     },
     boss: {
       name: 'Magma Goliath',
-      title: 'CALDERA BEAST',
       style: 'toxicGoliath',
-      hp: 5500,
-      coinReward: 530,
+      hp: 5400,
+      coinReward: 540,
       primaryColor: '#dc2626',
       secondaryColor: '#facc15',
       accentColor: '#fb923c',
@@ -255,38 +249,37 @@ export const STAGES = [
   },
   {
     id: 7,
-    name: 'Emerald Jungle Skyway',
-    subtitle: 'Sunlit Canopy Viaduct',
+    name: 'Emerald Jungle',
+    subtitle: 'Sunlit Canopy Skyway',
     duration: 48,
-    hpScale: 4.2,
+    hpScale: 4.15,
     speedScale: 1.13,
-    coinScale: 3.3,
+    coinScale: 3.35,
     palette: {
-      skyTop: '#0284c7',
-      skyMid: '#22c55e',
+      skyTop: '#0ea5e9',
+      skyMid: '#4ade80',
       skyBottom: '#fef08a',
       fogColor: 'rgba(217, 249, 157, 0.42)',
       sunColor: '#fef9c3',
-      sunGlow: 'rgba(250, 204, 21, 0.5)',
-      waterTop: '#15803d',
+      sunGlow: 'rgba(250, 204, 21, 0.55)',
+      waterTop: '#16a34a',
       waterBottom: '#4ade80',
-      waterShimmer: 'rgba(236, 252, 203, 0.42)',
-      deckColor: '#57534e',
+      waterShimmer: 'rgba(236, 252, 203, 0.45)',
+      deckColor: '#665b50',
       deckStripe: '#facc15',
-      curbColor: '#a3e635',
-      railColor: '#a16207',
+      curbColor: '#bef264',
+      railColor: '#b45309',
       railHighlight: '#fde047',
       towerColor: '#16a34a',
       accentTheme: 'jungleArches',
       particleType: 'leaves',
-      horizonColor: '#166534',
+      horizonColor: '#15803d',
     },
     boss: {
       name: 'Venom Titan',
-      title: 'CANOPY OVERLORD',
       style: 'toxicGoliath',
-      hp: 6900,
-      coinReward: 650,
+      hp: 6800,
+      coinReward: 660,
       primaryColor: '#10b981',
       secondaryColor: '#facc15',
       accentColor: '#f43f5e',
@@ -297,38 +290,37 @@ export const STAGES = [
   },
   {
     id: 8,
-    name: 'Cyber Metro Overpass',
-    subtitle: 'Synthwave Skyline Express',
+    name: 'Cyber Metro',
+    subtitle: 'Synthwave Overpass',
     duration: 49,
-    hpScale: 5.15,
+    hpScale: 5.1,
     speedScale: 1.15,
-    coinScale: 3.9,
+    coinScale: 3.95,
     palette: {
-      skyTop: '#171246',
-      skyMid: '#a855f7',
+      skyTop: '#1e1b4b',
+      skyMid: '#c026d3',
       skyBottom: '#f472b6',
-      fogColor: 'rgba(192, 132, 252, 0.4)',
+      fogColor: 'rgba(217, 70, 239, 0.36)',
       sunColor: '#fde047',
-      sunGlow: 'rgba(244, 114, 182, 0.68)',
+      sunGlow: 'rgba(244, 114, 182, 0.72)',
       waterTop: '#1e1b4b',
-      waterBottom: '#312e81',
-      waterShimmer: 'rgba(232, 121, 249, 0.55)',
-      deckColor: '#1e293b',
+      waterBottom: '#3730a3',
+      waterShimmer: 'rgba(232, 121, 249, 0.6)',
+      deckColor: '#222b3e',
       deckStripe: '#e879f9',
       curbColor: '#22d3ee',
       railColor: '#d946ef',
       railHighlight: '#22d3ee',
-      towerColor: '#4c1d95',
+      towerColor: '#5b21b6',
       accentTheme: 'cyber',
       particleType: 'neon',
-      horizonColor: '#1e1b4b',
+      horizonColor: '#312e81',
     },
     boss: {
       name: 'Cyber Mech',
-      title: 'OMEGA DREADNOUGHT',
       style: 'cyberMech',
-      hp: 8600,
-      coinReward: 800,
+      hp: 8500,
+      coinReward: 820,
       primaryColor: '#d946ef',
       secondaryColor: '#22d3ee',
       accentColor: '#facc15',
@@ -339,23 +331,23 @@ export const STAGES = [
   },
   {
     id: 9,
-    name: 'Desert Solar Causeway',
-    subtitle: 'Mirage Array Highway',
+    name: 'Solar Desert',
+    subtitle: 'Mirage Solar Highway',
     duration: 49,
-    hpScale: 6.25,
+    hpScale: 6.2,
     speedScale: 1.16,
-    coinScale: 4.6,
+    coinScale: 4.65,
     palette: {
-      skyTop: '#0369a1',
+      skyTop: '#0284c7',
       skyMid: '#38bdf8',
-      skyBottom: '#fde68a',
-      fogColor: 'rgba(254, 243, 199, 0.5)',
+      skyBottom: '#fef08a',
+      fogColor: 'rgba(254, 243, 199, 0.48)',
       sunColor: '#fffbeb',
-      sunGlow: 'rgba(251, 191, 36, 0.6)',
+      sunGlow: 'rgba(251, 191, 36, 0.62)',
       waterTop: '#d97706',
       waterBottom: '#fbbf24',
-      waterShimmer: 'rgba(255, 251, 235, 0.48)',
-      deckColor: '#3f3f46',
+      waterShimmer: 'rgba(255, 251, 235, 0.5)',
+      deckColor: '#454852',
       deckStripe: '#38bdf8',
       curbColor: '#fbbf24',
       railColor: '#0284c7',
@@ -367,10 +359,9 @@ export const STAGES = [
     },
     boss: {
       name: 'Solar Colossus',
-      title: 'HELIO SENTINEL',
       style: 'cyberMech',
-      hp: 10600,
-      coinReward: 980,
+      hp: 10500,
+      coinReward: 990,
       primaryColor: '#f59e0b',
       secondaryColor: '#38bdf8',
       accentColor: '#fef08a',
@@ -384,35 +375,34 @@ export const STAGES = [
     name: 'Sakura Skybridge',
     subtitle: 'Crimson Blossom Span',
     duration: 50,
-    hpScale: 7.55,
+    hpScale: 7.5,
     speedScale: 1.17,
-    coinScale: 5.4,
+    coinScale: 5.45,
     palette: {
-      skyTop: '#312e81',
-      skyMid: '#ec4899',
-      skyBottom: '#fbcfe8',
-      fogColor: 'rgba(251, 207, 232, 0.48)',
+      skyTop: '#3730a3',
+      skyMid: '#f472b6',
+      skyBottom: '#fce7f3',
+      fogColor: 'rgba(252, 231, 243, 0.48)',
       sunColor: '#fff1f2',
-      sunGlow: 'rgba(244, 114, 182, 0.55)',
-      waterTop: '#334155',
-      waterBottom: '#64748b',
-      waterShimmer: 'rgba(251, 207, 232, 0.5)',
-      deckColor: '#334155',
+      sunGlow: 'rgba(244, 114, 182, 0.58)',
+      waterTop: '#475569',
+      waterBottom: '#94a3b8',
+      waterShimmer: 'rgba(251, 207, 232, 0.55)',
+      deckColor: '#3f4b5e',
       deckStripe: '#f472b6',
-      curbColor: '#f8fafc',
+      curbColor: '#ffffff',
       railColor: '#e11d48',
       railHighlight: '#fda4af',
       towerColor: '#be123c',
       accentTheme: 'sakura',
       particleType: 'petals',
-      horizonColor: '#4c1d95',
+      horizonColor: '#6d28d9',
     },
     boss: {
       name: 'Ronin Mecha',
-      title: 'BLADE SHOGUN',
       style: 'juggernaut',
-      hp: 12900,
-      coinReward: 1180,
+      hp: 12800,
+      coinReward: 1200,
       primaryColor: '#e11d48',
       secondaryColor: '#f8fafc',
       accentColor: '#facc15',
@@ -423,38 +413,37 @@ export const STAGES = [
   },
   {
     id: 11,
-    name: 'Abyssal Reef Tunnel',
-    subtitle: 'Bioluminescent Sea Arch',
+    name: 'Abyssal Reef',
+    subtitle: 'Bioluminescent Tunnel',
     duration: 50,
-    hpScale: 9.1,
+    hpScale: 9.0,
     speedScale: 1.18,
-    coinScale: 6.3,
+    coinScale: 6.35,
     palette: {
-      skyTop: '#042f2e',
-      skyMid: '#0f766e',
-      skyBottom: '#2dd4bf',
-      fogColor: 'rgba(45, 212, 191, 0.36)',
-      sunColor: '#99f6e4',
-      sunGlow: 'rgba(45, 212, 191, 0.55)',
+      skyTop: '#064e3b',
+      skyMid: '#0d9488',
+      skyBottom: '#5eead4',
+      fogColor: 'rgba(94, 234, 212, 0.36)',
+      sunColor: '#ccfbf1',
+      sunGlow: 'rgba(45, 212, 191, 0.58)',
       waterTop: '#042f2e',
-      waterBottom: '#115e59',
-      waterShimmer: 'rgba(94, 234, 212, 0.45)',
-      deckColor: '#1e293b',
+      waterBottom: '#0f766e',
+      waterShimmer: 'rgba(94, 234, 212, 0.48)',
+      deckColor: '#1f3344',
       deckStripe: '#2dd4bf',
-      curbColor: '#0d9488',
+      curbColor: '#14b8a6',
       railColor: '#14b8a6',
       railHighlight: '#99f6e4',
       towerColor: '#0f766e',
       accentTheme: 'abyssal',
       particleType: 'bubbles',
-      horizonColor: '#134e4a',
+      horizonColor: '#115e59',
     },
     boss: {
-      name: 'Kraken Dreadnought',
-      title: 'DEEP SEA TITAN',
+      name: 'Kraken Titan',
       style: 'toxicGoliath',
-      hp: 15800,
-      coinReward: 1420,
+      hp: 15600,
+      coinReward: 1450,
       primaryColor: '#0d9488',
       secondaryColor: '#22d3ee',
       accentColor: '#f43f5e',
@@ -468,35 +457,34 @@ export const STAGES = [
     name: 'Orbital Starway',
     subtitle: 'Low-Orbit Causeway',
     duration: 50,
-    hpScale: 11.0,
+    hpScale: 10.8,
     speedScale: 1.2,
-    coinScale: 7.4,
+    coinScale: 7.5,
     palette: {
       skyTop: '#020617',
       skyMid: '#0f172a',
-      skyBottom: '#1d4ed8',
-      fogColor: 'rgba(56, 189, 248, 0.34)',
+      skyBottom: '#2563eb',
+      fogColor: 'rgba(56, 189, 248, 0.35)',
       sunColor: '#e0f2fe',
-      sunGlow: 'rgba(56, 189, 248, 0.65)',
+      sunGlow: 'rgba(56, 189, 248, 0.68)',
       waterTop: '#020617',
-      waterBottom: '#1e3a8a',
-      waterShimmer: 'rgba(147, 197, 253, 0.52)',
-      deckColor: '#1e293b',
+      waterBottom: '#1d4ed8',
+      waterShimmer: 'rgba(147, 197, 253, 0.55)',
+      deckColor: '#263348',
       deckStripe: '#38bdf8',
-      curbColor: '#e2e8f0',
+      curbColor: '#f1f5f9',
       railColor: '#38bdf8',
       railHighlight: '#facc15',
-      towerColor: '#cbd5e1',
+      towerColor: '#e2e8f0',
       accentTheme: 'orbital',
       particleType: 'stars',
-      horizonColor: '#1e40af',
+      horizonColor: '#1d4ed8',
     },
     boss: {
       name: 'Apex Sovereign',
-      title: 'ORBITAL OVERLORD',
       style: 'cyberMech',
-      hp: 19500,
-      coinReward: 1800,
+      hp: 19200,
+      coinReward: 1850,
       primaryColor: '#f8fafc',
       secondaryColor: '#38bdf8',
       accentColor: '#facc15',
@@ -507,7 +495,6 @@ export const STAGES = [
   },
 ];
 
-// Infinite scaling after Stage 12 by cycling all 12 themes with scaled stats
 export function getStageConfig(stageNumber) {
   const num = Math.max(1, Math.floor(stageNumber));
   const baseIdx = (num - 1) % STAGES.length;
@@ -519,19 +506,19 @@ export function getStageConfig(stageNumber) {
       ...base,
       stageNumber: num,
       cycle: 0,
-      displayTitle: `Stage ${num}: ${base.name}`,
+      displayTitle: `Stage ${num} · ${base.name}`,
     };
   }
 
   const hpMult = Math.pow(1.62, cycle);
-  const speedMult = Math.min(1.38, 1 + cycle * 0.05);
+  const speedMult = Math.min(1.36, 1 + cycle * 0.05);
   const coinMult = Math.pow(1.48, cycle);
 
   return {
     ...base,
     stageNumber: num,
     cycle,
-    displayTitle: `Stage ${num}: ${base.name} +${cycle}`,
+    displayTitle: `Stage ${num} · ${base.name} +${cycle}`,
     duration: 50,
     hpScale: base.hpScale * hpMult,
     speedScale: base.speedScale * speedMult,
@@ -546,7 +533,6 @@ export function getStageConfig(stageNumber) {
   };
 }
 
-// Deterministic pseudo-random helper so each stage feels handcrafted & replayable
 function mulberry32(seed) {
   let a = seed >>> 0;
   return function () {
@@ -558,17 +544,16 @@ function mulberry32(seed) {
   };
 }
 
-// Generates a richly paced, calmer timeline with moving gates, coin lanes, mystery gates, convoys & waves
 export function buildStageTimeline(stageCfg) {
-  const rng = mulberry32(stageCfg.stageNumber * 7919 + 2026);
+  const rng = mulberry32(stageCfg.stageNumber * 7919 + 3037);
   const events = [];
   const endTime = stageCfg.duration * 0.88;
   const pick = (arr) => arr[Math.floor(rng() * arr.length)];
   const powerupPool = ['overdrive', 'shield', 'drone', 'explosive', 'magnet'];
 
-  // Opening friendly 2-lane math gate
+  // Opening choice: Shootable red gate vs safe positive gate
   events.push({
-    time: 1.2,
+    time: 1.1,
     type: 'gateRow',
     layout: 'split2',
     gates: [
@@ -577,9 +562,9 @@ export function buildStageTimeline(stageCfg) {
     ],
   });
 
-  // Early skirmish wave
+  // First crisp zombie pack
   events.push({
-    time: 4.4,
+    time: 4.3,
     type: 'wave',
     count: 6,
     enemyTypes: ['shambler', stageCfg.enemyMix[0] || 'shambler'],
@@ -594,7 +579,6 @@ export function buildStageTimeline(stageCfg) {
     const mod = beat % 8;
 
     if (mod === 0) {
-      // Weapon Gate + Math Gate split choice OR Mystery Gate
       const weaponId = pick(stageCfg.weaponsPool);
       if (rng() < 0.65) {
         events.push({
@@ -603,7 +587,7 @@ export function buildStageTimeline(stageCfg) {
           layout: 'split2',
           gates: [
             { kind: 'weapon', weaponId },
-            { kind: 'math', op: 'add', value: -5 - Math.floor(progress * 6), maxAdd: 14 },
+            { kind: 'math', op: 'add', value: -5 - Math.floor(progress * 6), maxAdd: 15 },
           ],
         });
       } else {
@@ -617,9 +601,8 @@ export function buildStageTimeline(stageCfg) {
           ],
         });
       }
-      t += 4.3;
+      t += 4.4;
     } else if (mod === 1) {
-      // Zombie horde wave
       const count = Math.round(7 + progress * 9 + Math.min(7, stageCfg.stageNumber * 0.6));
       events.push({
         time: t,
@@ -630,7 +613,6 @@ export function buildStageTimeline(stageCfg) {
       });
       t += 4.7;
     } else if (mod === 2) {
-      // 3-Lane Destructible Barricades with visible rewards behind each lane
       const pUp = pick(powerupPool);
       const wId = pick(stageCfg.weaponsPool);
       const rewards = [
@@ -642,7 +624,7 @@ export function buildStageTimeline(stageCfg) {
         const j = Math.floor(rng() * (i + 1));
         [rewards[i], rewards[j]] = [rewards[j], rewards[i]];
       }
-      const baseHp = Math.round((130 + progress * 165) * stageCfg.hpScale);
+      const baseHp = Math.round((125 + progress * 160) * stageCfg.hpScale);
       events.push({
         time: t,
         type: 'barricades',
@@ -654,13 +636,12 @@ export function buildStageTimeline(stageCfg) {
       });
       t += 5.4;
     } else if (mod === 3) {
-      // Bonus Coin Slalom Lane + Moving Shootable Gate!
       events.push({
         time: t,
         type: 'coinLine',
         count: 6,
-        coinValue: Math.round(8 * stageCfg.coinScale),
-        amplitude: 0.45,
+        coinValue: Math.round(9 * stageCfg.coinScale),
+        amplitude: 0.44,
         direction: rng() < 0.5 ? 1 : -1,
       });
       events.push({
@@ -675,13 +656,12 @@ export function buildStageTimeline(stageCfg) {
             maxAdd: 18,
             moving: true,
             moveAmp: 0.34,
-            moveFreq: 1.45,
+            moveFreq: 1.4,
           },
         ],
       });
       t += 4.5;
     } else if (mod === 4) {
-      // Gold Multiplier / Power-Up Gate OR 3-lane Math Gauntlet
       if (rng() < 0.52) {
         const isPowerGate = rng() < 0.48;
         const pUp = pick(powerupPool);
@@ -708,9 +688,8 @@ export function buildStageTimeline(stageCfg) {
           ],
         });
       }
-      t += 4.3;
+      t += 4.4;
     } else if (mod === 5) {
-      // Mixed elite wave (V-shape or pincer formation)
       const count = Math.round(8 + progress * 10 + Math.min(8, stageCfg.stageNumber * 0.65));
       events.push({
         time: t,
@@ -721,21 +700,19 @@ export function buildStageTimeline(stageCfg) {
       });
       t += 4.8;
     } else if (mod === 6) {
-      // Armored Supply Convoy Crate flanked by enemies
-      const laneIdx = Math.floor(rng() * 3);
-      const laneX = [-0.6, 0, 0.6][laneIdx];
+      const laneX = [-0.58, 0, 0.58][Math.floor(rng() * 3)];
       events.push({
         time: t,
         type: 'supplyCrate',
         x: laneX,
-        hp: Math.round((115 + progress * 150) * stageCfg.hpScale),
+        hp: Math.round((110 + progress * 145) * stageCfg.hpScale),
         reward:
           rng() < 0.55
             ? { type: 'weapon', weaponId: pick(stageCfg.weaponsPool) }
             : { type: 'powerup', powerupId: pick(powerupPool) },
       });
       events.push({
-        time: t + 0.6,
+        time: t + 0.7,
         type: 'wave',
         count: 5,
         enemyTypes: stageCfg.enemyMix,
@@ -743,7 +720,6 @@ export function buildStageTimeline(stageCfg) {
       });
       t += 4.6;
     } else {
-      // Dual Gold/Mystery + Math Gate choice
       events.push({
         time: t,
         type: 'gateRow',
@@ -753,7 +729,7 @@ export function buildStageTimeline(stageCfg) {
           { kind: 'mystery', weaponId: pick(stageCfg.weaponsPool), powerupId: pick(powerupPool) },
         ],
       });
-      t += 4.2;
+      t += 4.3;
     }
 
     beat++;
