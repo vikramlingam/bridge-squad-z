@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Bridge Squad Z — 2.5D Arcade Bridge Shooter</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app-shell">
+    <div id="game-frame">
+      <canvas id="game-canvas" aria-label="Bridge Squad Z Game Canvas"></canvas>
+
+      <!-- GAMEPLAY TOP HUD -->
+      <div id="hud" class="hud hidden">
+        <div class="hud-top-row">
+          <div class="hud-controls">
+            <button id="btn-pause" class="icon-btn" title="Pause (P / Esc)" aria-label="Pause">⏸</button>
+            <button id="btn-hud-mute" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+          </div>
+
+          <div class="progress-pill">
+            <div class="progress-header">
+              <span id="hud-stage-label">STAGE 1</span>
+              <span id="hud-progress-pct">0%</span>
+            </div>
+            <div class="progress-track">
+              <div id="hud-progress-fill" class="progress-fill"></div>
+            </div>
+          </div>
+
+          <div class="stat-pill coin-pill">
+            <span class="pill-icon">🪙</span>
+            <span id="hud-coins">0</span>
+          </div>
+        </div>
+
+        <div class="hud-sub-row">
+          <div class="stat-pill squad-pill">
+            <span class="pill-icon">👮</span>
+            <span id="hud-squad">3</span>
+          </div>
+          <div class="stat-pill power-pill">
+            <span class="pill-icon">⚡</span>
+            <span class="pill-label">PWR</span>
+            <span id="hud-power">66</span>
+          </div>
+          <div id="hud-weapon-pill" class="stat-pill weapon-pill">
+            <span id="hud-weapon-icon">🔫</span>
+            <span id="hud-weapon-name">RIFLE</span>
+          </div>
+        </div>
+
+        <!-- BOSS HP BAR -->
+        <div id="boss-hud" class="boss-hud hidden">
+          <div class="boss-hud-header">
+            <span id="boss-hud-name">GIANT BAT BRUTE</span>
+            <span id="boss-hud-hp">1350 / 1350</span>
+          </div>
+          <div class="boss-hp-track">
+            <div id="boss-hp-fill" class="boss-hp-fill"></div>
+          </div>
+        </div>
+
+        <!-- ACTIVE POWER-UP COUNTDOWN BARS -->
+        <div id="powerup-bars" class="powerup-bars"></div>
+      </div>
+
+      <!-- BOSS INCOMING BANNER -->
+      <div id="boss-banner" class="boss-banner hidden">
+        <div class="boss-banner-tag">⚠️ WARNING ⚠️</div>
+        <div class="boss-banner-title">BOSS INCOMING!</div>
+        <div id="boss-banner-sub" class="boss-banner-sub">GIANT BAT BRUTE</div>
+      </div>
+
+      <!-- PRE-RUN MAIN MENU OVERLAY -->
+      <div id="menu-overlay" class="overlay menu-overlay">
+        <div class="menu-top-bar">
+          <div class="stat-pill coin-pill large">
+            <span class="pill-icon">🪙</span>
+            <span id="menu-coins">0</span>
+          </div>
+          <div class="menu-top-actions">
+            <button id="btn-menu-mute" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+            <button id="btn-reset-open" class="icon-btn danger-soft" title="Reset Save" aria-label="Reset Save">↺</button>
+          </div>
+        </div>
+
+        <div class="menu-hero">
+          <div class="hero-badge">2.5D BRIDGE RUNNER</div>
+          <h1 class="game-title">BRIDGE SQUAD <span>Z</span></h1>
+          <p class="hero-tagline">Shoot Gates • Grow Your Squad • Smash The Boss!</p>
+        </div>
+
+        <!-- STAGE SELECTOR -->
+        <div class="stage-selector-card">
+          <button id="btn-stage-prev" class="stage-arrow" aria-label="Previous Stage">◀</button>
+          <div class="stage-info">
+            <div class="stage-meta">
+              <span id="menu-stage-num">STAGE 1</span>
+              <span id="menu-stage-status" class="stage-chip">UNLOCKED</span>
+            </div>
+            <div id="menu-stage-name" class="stage-name">Golden Bay Bridge</div>
+            <div id="menu-stage-sub" class="stage-sub">Sunny Coastal Crossing • Boss: Giant Bat Brute</div>
+          </div>
+          <button id="btn-stage-next" class="stage-arrow" aria-label="Next Stage">▶</button>
+        </div>
+
+        <div class="play-wrap">
+          <button id="btn-play" class="arcade-btn play-btn">
+            <span class="btn-shine"></span>
+            ▶ DEPLOY SQUAD
+          </button>
+          <div class="control-hint">Drag / Mouse / A-D or Arrows to Steer • Auto-Fire ON</div>
+        </div>
+
+        <!-- 4 UPGRADE CARDS -->
+        <div id="upgrade-grid" class="upgrade-grid"></div>
+      </div>
+
+      <!-- PAUSE MODAL -->
+      <div id="pause-overlay" class="overlay modal-overlay hidden">
+        <div class="modal-card">
+          <h2 class="modal-title">PAUSED</h2>
+          <p id="pause-stage-info" class="modal-subtitle">Stage 1: Golden Bay Bridge</p>
+          <div class="modal-actions">
+            <button id="btn-resume" class="arcade-btn green-btn">▶ RESUME</button>
+            <button id="btn-pause-restart" class="arcade-btn blue-btn">↻ RESTART STAGE</button>
+            <button id="btn-pause-menu" class="arcade-btn slate-btn">🏠 MAIN MENU</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- VICTORY MODAL -->
+      <div id="victory-overlay" class="overlay modal-overlay hidden">
+        <div class="modal-card victory-card">
+          <div class="modal-ribbon gold">VICTORY!</div>
+          <h2 class="modal-title">STAGE CLEARED!</h2>
+          <p id="victory-stage-name" class="modal-subtitle">Golden Bay Bridge Secured</p>
+          <div class="result-stats">
+            <div class="result-stat">
+              <span class="r-label">COINS EARNED</span>
+              <span id="victory-coins" class="r-value gold-text">+250 🪙</span>
+            </div>
+            <div class="result-stat">
+              <span class="r-label">ZOMBIES KO'D</span>
+              <span id="victory-kills" class="r-value">42</span>
+            </div>
+            <div class="result-stat">
+              <span class="r-label">FINAL SQUAD</span>
+              <span id="victory-squad" class="r-value cyan-text">28</span>
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button id="btn-next-stage" class="arcade-btn green-btn">▶ NEXT STAGE</button>
+            <button id="btn-victory-replay" class="arcade-btn blue-btn">↻ REPLAY STAGE</button>
+            <button id="btn-victory-menu" class="arcade-btn slate-btn">⬆️ UPGRADES & MENU</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- DEFEAT MODAL -->
+      <div id="defeat-overlay" class="overlay modal-overlay hidden">
+        <div class="modal-card defeat-card">
+          <div class="modal-ribbon red">OVERRUN</div>
+          <h2 class="modal-title">SQUAD WIPED OUT!</h2>
+          <p id="defeat-progress" class="modal-subtitle">Reached 62% of Golden Bay Bridge</p>
+          <div class="result-stats">
+            <div class="result-stat">
+              <span class="r-label">COINS BANKED</span>
+              <span id="defeat-coins" class="r-value gold-text">+85 🪙</span>
+            </div>
+            <div class="result-stat">
+              <span class="r-label">ZOMBIES KO'D</span>
+              <span id="defeat-kills" class="r-value">24</span>
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button id="btn-retry" class="arcade-btn orange-btn">↻ RETRY STAGE</button>
+            <button id="btn-defeat-menu" class="arcade-btn blue-btn">⬆️ UPGRADE SQUAD</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RESET SAVE CONFIRMATION MODAL -->
+      <div id="reset-overlay" class="overlay modal-overlay hidden">
+        <div class="modal-card">
+          <h2 class="modal-title">RESET SAVE DATA?</h2>
+          <p class="modal-subtitle">This clears all coins, upgrades, and unlocked stages permanently.</p>
+          <div class="modal-actions row">
+            <button id="btn-reset-cancel" class="arcade-btn slate-btn">CANCEL</button>
+            <button id="btn-reset-confirm" class="arcade-btn red-btn">RESET</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
