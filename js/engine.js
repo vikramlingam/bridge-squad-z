@@ -9,8 +9,8 @@ import {
   ENEMIES,
   UPGRADES,
   getUpgradeCost,
-} from './config.js?v=3';
-import { getStageConfig, buildStageTimeline } from './levels.js?v=3';
+} from './config.js?v=4';
+import { getStageConfig, buildStageTimeline } from './levels.js?v=4';
 
 // Project bridge coordinates (x in [-1, 1], z in [0, 1]) to 2D canvas coordinates
 export function project(x, z) {
@@ -30,16 +30,16 @@ export function project(x, z) {
   return { sx, sy, scale, halfWidth, p };
 }
 
-// Golden-angle sunflower spiral positions for up to 50 visible soldiers
-const SPIRAL_OFFSETS = (() => {
-  const pts = [{ dx: 0, dz: 0 }];
+// Golden-angle sunflower spiral positions for up to 250 visible soldiers
+const SPIRAL_UNIT_OFFSETS = (() => {
+  const pts = [{ ux: 0, uz: 0 }];
   const goldenAngle = 2.399963229728653;
   for (let i = 1; i < GAME_CONSTANTS.maxVisibleSoldiers; i++) {
-    const r = Math.sqrt(i) * 0.036;
+    const r = Math.sqrt(i);
     const theta = i * goldenAngle;
     pts.push({
-      dx: Math.cos(theta) * r * 1.12,
-      dz: Math.sin(theta) * r * 0.36,
+      ux: Math.cos(theta) * r,
+      uz: Math.sin(theta) * r,
     });
   }
   return pts;
@@ -47,7 +47,17 @@ const SPIRAL_OFFSETS = (() => {
 
 export function getSquadSpiralOffsets(count) {
   const visible = Math.max(0, Math.min(GAME_CONSTANTS.maxVisibleSoldiers, Math.floor(count)));
-  return SPIRAL_OFFSETS.slice(0, visible);
+  // Dynamically tighten spacing for huge armies so 100-250 soldiers stay crisp and dense on the bridge
+  const spacing = visible <= 30 ? 0.036 : visible <= 90 ? 0.029 : visible <= 160 ? 0.023 : 0.019;
+  const out = new Array(visible);
+  for (let i = 0; i < visible; i++) {
+    const p = SPIRAL_UNIT_OFFSETS[i];
+    out[i] = {
+      dx: p.ux * spacing * 1.15,
+      dz: p.uz * spacing * 0.34,
+    };
+  }
+  return out;
 }
 
 export class SaveManager {
@@ -473,8 +483,11 @@ export class GameEngine {
       Math.max(1, Math.ceil(Math.sqrt(this.squadCount)))
     );
 
+    // Smooth, uncapped DPS growth as the army grows into the hundreds
     const effectiveSquadPower =
-      this.squadCount <= 25 ? this.squadCount : 25 + (this.squadCount - 25) * 0.72;
+      this.squadCount <= 40
+        ? this.squadCount
+        : 40 + (this.squadCount - 40) * 0.85;
 
     const totalVolleyDamage = w.damage * dmgMult * effectiveSquadPower;
     const pelletsTotal = visualStreams * w.pellets;
@@ -943,6 +956,10 @@ export class GameEngine {
       g.value += 1;
       ticked = true;
       if (prev < 0 && g.value >= 0) flipped = true;
+      // Gently increase threshold only at very high bonuses so gates keep climbing smoothly without breaking balance
+      if (g.value > 20 && g.value % 10 === 0) {
+        g.hitsPerPoint = Math.round(g.hitsPerPoint * 1.18);
+      }
     }
 
     if (ticked) {
@@ -1237,11 +1254,15 @@ export class GameEngine {
     this._addShake(0.4, 9);
 
     const bDef = this.stageConfig.boss;
+    // Ensure boss scales toughly with stage AND stays challenging even against massive armies
+    const squadScaleBonus = Math.max(1, 0.78 + Math.pow(this.squadCount / 22, 0.65) * 0.42);
+    const totalBossHp = Math.round(bDef.hp * squadScaleBonus);
+
     this.boss = {
       name: bDef.name,
       style: bDef.style,
-      hp: bDef.hp,
-      maxHp: bDef.hp,
+      hp: totalBossHp,
+      maxHp: totalBossHp,
       coinReward: bDef.coinReward,
       primaryColor: bDef.primaryColor,
       secondaryColor: bDef.secondaryColor,
@@ -1249,10 +1270,13 @@ export class GameEngine {
       x: 0,
       z: 1.02,
       targetZ: 0.52,
-      radius: 0.25,
+      radius: 0.26,
       age: 0,
-      attackTimer: 2.2,
+      attackTimer: 1.8,
       attackInterval: bDef.attackInterval,
+      enrageSpeedMult: bDef.enrageSpeedMult || 1.3,
+      minionCount: bDef.minionCount || 5,
+      enraged: false,
       attackCount: 0,
       flashTimer: 0,
       chillTimer: 0,
@@ -1282,6 +1306,18 @@ export class GameEngine {
 
     if (explosive && Math.random() < 0.35) {
       this._spawnParticles(this.boss.x, this.boss.z, '#f97316', 5);
+    }
+
+    // Trigger Phase 2 ENRAGE at 50% HP!
+    if (!this.boss.enraged && this.boss.hp > 0 && this.boss.hp <= this.boss.maxHp * 0.5) {
+      this.boss.enraged = true;
+      this.boss.attackTimer = Math.min(this.boss.attackTimer, 0.8);
+      this.sound.playBossRoar();
+      this._addShake(0.45, 11);
+      this._spawnRing(this.boss.x, this.boss.z, 0.42, '#ef4444');
+      this._spawnParticles(this.boss.x, this.boss.z, '#facc15', 18);
+      this._spawnFloatingText(this.boss.x, this.boss.z + 0.04, 'BOSS ENRAGED!', '#ff4757', 1.45);
+      this.onEvent('hudUpdate');
     }
 
     if (this.boss.hp <= 0) {
@@ -1319,17 +1355,19 @@ export class GameEngine {
     if (b.chillTimer > 0) b.chillTimer = Math.max(0, b.chillTimer - dt);
     if (b.slamAnim > 0) b.slamAnim = Math.max(0, b.slamAnim - dt);
 
-    const speedMult = b.chillTimer > 0 ? 0.58 : 1.0;
+    const chillMult = b.chillTimer > 0 ? 0.62 : 1.0;
+    const enrageMult = b.enraged ? b.enrageSpeedMult : 1.0;
+    const speedMult = chillMult * enrageMult;
 
     if (b.z > b.targetZ) {
-      b.z = Math.max(b.targetZ, b.z - 0.17 * dt);
+      b.z = Math.max(b.targetZ, b.z - 0.19 * dt);
     } else {
-      b.x = Math.sin(b.age * 0.95 * speedMult) * 0.4;
+      b.x = Math.sin(b.age * 1.05 * speedMult) * 0.44;
     }
 
     this.bossHelperTimer -= dt;
     if (this.bossHelperTimer <= 0) {
-      this.bossHelperTimer = 6.8;
+      this.bossHelperTimer = 6.2;
       const laneX = [-0.55, 0, 0.55][Math.floor(Math.random() * 3)];
       const pUp = ['overdrive', 'shield', 'drone', 'explosive', 'magnet'][Math.floor(Math.random() * 5)];
       this.gates.push({
@@ -1337,8 +1375,8 @@ export class GameEngine {
         rowId: this.nextId++,
         kind: Math.random() < 0.52 ? 'powerup' : 'math',
         op: 'add',
-        value: 3,
-        maxAdd: 12,
+        value: 4,
+        maxAdd: 80,
         powerupId: pUp,
         x: laneX,
         baseX: laneX,
@@ -1366,42 +1404,61 @@ export class GameEngine {
 
   _startBossAttack(boss) {
     const laneXs = [-0.63, 0, 0.63];
+    const stage = this.stageConfig.stageNumber;
     const pattern = boss.attackCount > 0 ? boss.attackCount % 4 : 1;
 
     if (pattern === 0) {
+      // Escalating minion rush (more enemies + tougher types on higher stages & when enraged)
       this.sound.playBossRoar();
       boss.slamAnim = 0.45;
       const mix = this.stageConfig.enemyMix;
-      for (let i = 0; i < 4; i++) {
-        const lane = i < 2 ? -0.6 : 0.6;
-        this._spawnEnemy(mix[i % mix.length], lane + (Math.random() - 0.5) * 0.18, boss.z + 0.04 + i * 0.04);
+      const count = boss.minionCount + (boss.enraged ? 2 : 0);
+      for (let i = 0; i < count; i++) {
+        const lane = i % 2 === 0 ? -0.6 : 0.6;
+        const typeId =
+          stage >= 3 && i === 0
+            ? 'rioter'
+            : stage >= 5 && i === 1
+              ? 'brute'
+              : mix[i % mix.length];
+        this._spawnEnemy(typeId, lane + (Math.random() - 0.5) * 0.22, boss.z + 0.04 + i * 0.035);
       }
     } else if (pattern === 2) {
+      // Staggered Orb Barrage (enraged launches double wave!)
       this.sound.playBossTelegraph();
       boss.slamAnim = 0.35;
-      const safe = Math.floor(Math.random() * 3);
-      let idx = 0;
-      for (let l = 0; l < 3; l++) {
-        if (l === safe) continue;
-        this.bossHazards.push({
-          id: this.nextId++,
-          x: laneXs[l],
-          width: 0.36,
-          z: boss.z + idx * 0.14,
-          speed: 0.43 * this.stageConfig.speedScale,
-          color: boss.accentColor,
-          isOrb: true,
-          hit: false,
-        });
-        idx++;
+      const waves = boss.enraged || stage >= 4 ? 2 : 1;
+      for (let w = 0; w < waves; w++) {
+        const safe = Math.floor(Math.random() * 3);
+        let idx = 0;
+        for (let l = 0; l < 3; l++) {
+          if (l === safe) continue;
+          this.bossHazards.push({
+            id: this.nextId++,
+            x: laneXs[l],
+            width: 0.38,
+            z: boss.z + w * 0.26 + idx * 0.12,
+            speed: (0.45 + (boss.enraged ? 0.08 : 0)) * this.stageConfig.speedScale,
+            color: boss.enraged ? '#ef4444' : boss.accentColor,
+            isOrb: true,
+            hit: false,
+          });
+          idx++;
+        }
       }
     } else {
+      // Telegraphed Lane Slam (tighter telegraph & 2 danger lanes as stages climb or when enraged)
       const safeLaneIdx = Math.floor(Math.random() * 3);
       const dangerLanes = [0, 1, 2].filter((idx) => idx !== safeLaneIdx);
-      const chosen =
-        this.stageConfig.stageNumber <= 3 && Math.random() < 0.55
-          ? [dangerLanes[Math.floor(Math.random() * dangerLanes.length)]]
-          : dangerLanes;
+      const useSingleLane = stage <= 2 && !boss.enraged && Math.random() < 0.45;
+      const chosen = useSingleLane
+        ? [dangerLanes[Math.floor(Math.random() * dangerLanes.length)]]
+        : dangerLanes;
+
+      const telegraphTime = Math.max(
+        1.05,
+        1.5 - (stage - 1) * 0.04 - (boss.enraged ? 0.16 : 0)
+      );
 
       this.sound.playBossTelegraph();
       for (const idx of chosen) {
@@ -1409,9 +1466,9 @@ export class GameEngine {
           id: this.nextId++,
           x: laneXs[idx],
           width: 0.56,
-          timer: 1.55,
-          maxTimer: 1.55,
-          color: boss.secondaryColor,
+          timer: telegraphTime,
+          maxTimer: telegraphTime,
+          color: boss.enraged ? '#ef4444' : boss.secondaryColor,
         });
       }
     }
@@ -1432,7 +1489,7 @@ export class GameEngine {
             x: tg.x,
             width: tg.width * 0.85,
             z: this.boss.z,
-            speed: 0.52 * this.stageConfig.speedScale,
+            speed: (0.52 + (this.boss.enraged ? 0.09 : 0)) * this.stageConfig.speedScale,
             color: tg.color,
             isOrb: false,
             hit: false,
@@ -1450,7 +1507,8 @@ export class GameEngine {
           h.hit = true;
           this._addShake(0.28, 9);
           this._spawnParticles(h.x, 0.02, h.color, 16);
-          const loss = Math.max(3, Math.min(11, Math.ceil(this.squadCount * 0.22)));
+          const lossRatio = 0.22 + Math.min(0.14, (this.stageConfig.stageNumber - 1) * 0.015);
+          const loss = Math.max(4, Math.ceil(this.squadCount * lossRatio));
           this._damageSquad(loss, true);
         }
       }

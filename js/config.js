@@ -14,9 +14,9 @@ export const PERSPECTIVE = {
 
 export const GAME_CONSTANTS = {
   fixedDt: 1 / 60,
-  maxVisibleSoldiers: 50,
-  maxSquadSize: 999,
-  maxVisualStreams: 7,
+  maxVisibleSoldiers: 250,   // Render exact individual soldiers up to 250 in a tight spiral phalanx
+  maxSquadSize: 999999,      // Effectively uncapped exact squad count
+  maxVisualStreams: 9,
   playerMinX: -0.78,
   playerMaxX: 0.78,
   keyboardSpeed: 1.42,

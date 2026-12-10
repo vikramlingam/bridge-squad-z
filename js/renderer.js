@@ -7,8 +7,8 @@ import {
   WEAPONS,
   POWERUPS,
   ENEMIES,
-} from './config.js?v=3';
-import { project, getSquadSpiralOffsets } from './engine.js?v=3';
+} from './config.js?v=4';
+import { project, getSquadSpiralOffsets } from './engine.js?v=4';
 
 export class GameRenderer {
   constructor(canvas) {
@@ -862,6 +862,19 @@ export class GameRenderer {
     ctx.ellipse(cx, footY + 4 * s, Math.max(6, 32 * s), Math.max(3, 10 * s), 0, 0, Math.PI * 2);
     ctx.fill();
 
+    // Pulsing crimson-gold ENRAGED aura in Phase 2 (< 50% HP)
+    if (boss.enraged) {
+      const auraR = Math.max(18, 46 * s * (1 + Math.sin(engine.time * 12) * 0.08));
+      const aura = ctx.createRadialGradient(cx, footY - 40 * s, auraR * 0.25, cx, footY - 40 * s, auraR);
+      aura.addColorStop(0, 'rgba(239, 68, 68, 0.48)');
+      aura.addColorStop(0.7, 'rgba(250, 204, 21, 0.22)');
+      aura.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(cx, footY - 40 * s, auraR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     const pri = boss.flashTimer > 0 ? '#ffffff' : boss.chillTimer > 0 ? '#38bdf8' : boss.primaryColor;
     const sec = boss.flashTimer > 0 ? '#ffffff' : boss.secondaryColor;
     const acc = boss.flashTimer > 0 ? '#ffffff' : boss.accentColor;
@@ -1132,9 +1145,10 @@ export class GameRenderer {
     const overdrive = engine.powerups.overdrive > 0;
     const flash = engine.muzzleFlashTimer > 0 && engine.state === 'playing';
     const wCol = (WEAPONS[engine.weaponId] || WEAPONS.rifle).glow;
+    const sizeFactor = soldiers.length > 140 ? 0.72 : soldiers.length > 70 ? 0.79 : 0.86;
 
     for (const sol of soldiers) {
-      this._drawSoldier(ctx, engine, sol.x, sol.z, sol.idx, flash, overdrive, wCol);
+      this._drawSoldier(ctx, engine, sol.x, sol.z, sol.idx, flash, overdrive, wCol, sizeFactor);
     }
 
     if (engine.powerups.shield > 0) {
@@ -1181,10 +1195,10 @@ export class GameRenderer {
       ctx.fill();
     }
 
-    // Crisp floating Squad Badge
-    const badgeY = centerP.sy - 72 - Math.min(26, Math.sqrt(engine.squadCount) * 3.5);
-    const badgeText = `${engine.squadCount}`;
-    const badgeW = Math.max(52, badgeText.length * 14 + 26);
+    // Crisp floating exact Squad Badge
+    const badgeY = centerP.sy - 72 - Math.min(34, Math.sqrt(engine.squadCount) * 3.1);
+    const badgeText = engine.squadCount.toLocaleString();
+    const badgeW = Math.max(54, badgeText.length * 12 + 26);
     const badgeH = 28;
 
     ctx.save();
@@ -1203,9 +1217,9 @@ export class GameRenderer {
     ctx.restore();
   }
 
-  _drawSoldier(ctx, engine, x, z, idx, muzzleFlash, overdrive, weaponGlow) {
+  _drawSoldier(ctx, engine, x, z, idx, muzzleFlash, overdrive, weaponGlow, sizeFactor = 0.86) {
     const p = project(x, z);
-    const s = p.scale * 0.86;
+    const s = p.scale * sizeFactor;
     const cx = p.sx;
     const footY = p.sy;
     const bob = Math.abs(Math.sin(engine.time * 11 + idx * 1.1)) * 3 * s;

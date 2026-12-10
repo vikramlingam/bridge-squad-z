@@ -1,10 +1,10 @@
-// Input handling, resilient 60 FPS loop, clean HUD & menu wiring (cache-busted v3)
+// Input handling, resilient 60 FPS loop, clean HUD & menu wiring (cache-busted v4)
 
-import { WEAPONS, POWERUPS, UPGRADES, getUpgradeCost } from './config.js?v=3';
-import { STAGES, getStageConfig } from './levels.js?v=3';
-import { SoundEngine } from './audio.js?v=3';
-import { GameEngine } from './engine.js?v=3';
-import { GameRenderer } from './renderer.js?v=3';
+import { WEAPONS, POWERUPS, UPGRADES, getUpgradeCost } from './config.js?v=4';
+import { STAGES, getStageConfig } from './levels.js?v=4';
+import { SoundEngine } from './audio.js?v=4';
+import { GameEngine } from './engine.js?v=4';
+import { GameRenderer } from './renderer.js?v=4';
 
 const SVG_SOUND_ON =
   '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
@@ -271,7 +271,7 @@ function syncOverlays() {
     if ($('victory-stage-name')) $('victory-stage-name').textContent = `${engine.stageConfig.name} Cleared`;
     if ($('victory-coins')) $('victory-coins').textContent = `+${engine.runCoins.toLocaleString()}`;
     if ($('victory-kills')) $('victory-kills').textContent = `${engine.kills}`;
-    if ($('victory-squad')) $('victory-squad').textContent = `${engine.squadCount}`;
+    if ($('victory-squad')) $('victory-squad').textContent = engine.squadCount.toLocaleString();
   } else if (st === 'defeat') {
     const pct = Math.round(engine.progress * 100);
     if ($('defeat-progress')) $('defeat-progress').textContent = `Reached ${pct}% of ${engine.stageConfig.name}`;
@@ -295,7 +295,7 @@ function syncHud() {
   if (hudProgressFill) hudProgressFill.style.width = `${pct}%`;
 
   if (hudCoins) hudCoins.textContent = (engine.save.coins + engine.runCoins).toLocaleString();
-  if (hudSquad) hudSquad.textContent = `${engine.squadCount}`;
+  if (hudSquad) hudSquad.textContent = engine.squadCount.toLocaleString();
   if (hudPower) hudPower.textContent = engine.getPowerScore().toLocaleString();
 
   const w = WEAPONS[engine.weaponId] || WEAPONS.rifle;
@@ -306,8 +306,14 @@ function syncHud() {
   bossBannerEl?.classList.toggle('hidden', engine.bossBannerTimer <= 0);
   if (engine.boss && !engine.boss.dead) {
     bossHudEl?.classList.remove('hidden');
-    if (bossHudName) bossHudName.textContent = engine.boss.name.toUpperCase();
-    if (bossHudHp) bossHudHp.textContent = `${Math.ceil(engine.boss.hp)} / ${engine.boss.maxHp}`;
+    if (bossHudName) {
+      bossHudName.textContent = engine.boss.enraged
+        ? `${engine.boss.name.toUpperCase()} · ENRAGED`
+        : engine.boss.name.toUpperCase();
+    }
+    if (bossHudHp) {
+      bossHudHp.textContent = `${Math.ceil(engine.boss.hp).toLocaleString()} / ${engine.boss.maxHp.toLocaleString()}`;
+    }
     if (bossHpFill) bossHpFill.style.width = `${Math.max(0, (engine.boss.hp / engine.boss.maxHp) * 100)}%`;
   } else {
     bossHudEl?.classList.add('hidden');

@@ -32,12 +32,14 @@ export const STAGES = [
     boss: {
       name: 'Giant Bat Brute',
       style: 'batBrute',
-      hp: 1300,
-      coinReward: 175,
+      hp: 4600,
+      coinReward: 240,
       primaryColor: '#6366f1',
       secondaryColor: '#f43f5e',
       accentColor: '#f59e0b',
-      attackInterval: 3.6,
+      attackInterval: 3.0,
+      enrageSpeedMult: 1.25,
+      minionCount: 4,
     },
     weaponsPool: ['smg', 'shotgun', 'minigun'],
     enemyMix: ['shambler', 'shambler', 'sprinter'],
@@ -73,12 +75,14 @@ export const STAGES = [
     boss: {
       name: 'Canyon Crusher',
       style: 'batBrute',
-      hp: 1900,
-      coinReward: 230,
+      hp: 7600,
+      coinReward: 320,
       primaryColor: '#ea580c',
       secondaryColor: '#facc15',
       accentColor: '#ef4444',
-      attackInterval: 3.45,
+      attackInterval: 2.85,
+      enrageSpeedMult: 1.28,
+      minionCount: 5,
     },
     weaponsPool: ['smg', 'shotgun', 'minigun', 'tesla'],
     enemyMix: ['shambler', 'sprinter', 'crawler', 'rioter'],
@@ -114,12 +118,14 @@ export const STAGES = [
     boss: {
       name: 'Riot Juggernaut',
       style: 'juggernaut',
-      hp: 2600,
-      coinReward: 290,
+      hp: 12200,
+      coinReward: 420,
       primaryColor: '#2563eb',
       secondaryColor: '#22d3ee',
       accentColor: '#f43f5e',
-      attackInterval: 3.35,
+      attackInterval: 2.7,
+      enrageSpeedMult: 1.32,
+      minionCount: 5,
     },
     weaponsPool: ['shotgun', 'tesla', 'plasma', 'frost'],
     enemyMix: ['shambler', 'sprinter', 'rioter', 'bomber'],
@@ -155,12 +161,14 @@ export const STAGES = [
     boss: {
       name: 'Toxic Goliath',
       style: 'toxicGoliath',
-      hp: 3400,
-      coinReward: 360,
+      hp: 19500,
+      coinReward: 540,
       primaryColor: '#22c55e',
       secondaryColor: '#bef264',
       accentColor: '#f59e0b',
-      attackInterval: 3.25,
+      attackInterval: 2.55,
+      enrageSpeedMult: 1.35,
+      minionCount: 6,
     },
     weaponsPool: ['minigun', 'plasma', 'frost', 'grenade'],
     enemyMix: ['rioter', 'brute', 'bomber', 'sprinter'],
@@ -196,12 +204,14 @@ export const STAGES = [
     boss: {
       name: 'Frost Juggernaut',
       style: 'juggernaut',
-      hp: 4350,
-      coinReward: 440,
+      hp: 30000,
+      coinReward: 680,
       primaryColor: '#0284c7',
       secondaryColor: '#e0f2fe',
       accentColor: '#818cf8',
-      attackInterval: 3.15,
+      attackInterval: 2.42,
+      enrageSpeedMult: 1.38,
+      minionCount: 6,
     },
     weaponsPool: ['frost', 'tesla', 'sniper', 'plasma'],
     enemyMix: ['crawler', 'rioter', 'brute', 'bomber'],
@@ -237,12 +247,14 @@ export const STAGES = [
     boss: {
       name: 'Magma Goliath',
       style: 'toxicGoliath',
-      hp: 5400,
-      coinReward: 540,
+      hp: 45000,
+      coinReward: 860,
       primaryColor: '#dc2626',
       secondaryColor: '#facc15',
       accentColor: '#fb923c',
-      attackInterval: 3.05,
+      attackInterval: 2.3,
+      enrageSpeedMult: 1.4,
+      minionCount: 7,
     },
     weaponsPool: ['grenade', 'frost', 'plasma', 'laser'],
     enemyMix: ['brute', 'bomber', 'sprinter', 'rioter'],
@@ -278,12 +290,14 @@ export const STAGES = [
     boss: {
       name: 'Venom Titan',
       style: 'toxicGoliath',
-      hp: 6800,
-      coinReward: 660,
+      hp: 67000,
+      coinReward: 1080,
       primaryColor: '#10b981',
       secondaryColor: '#facc15',
       accentColor: '#f43f5e',
-      attackInterval: 2.95,
+      attackInterval: 2.18,
+      enrageSpeedMult: 1.42,
+      minionCount: 7,
     },
     weaponsPool: ['tesla', 'grenade', 'sniper', 'minigun'],
     enemyMix: ['crawler', 'bomber', 'brute', 'sprinter'],
@@ -319,12 +333,14 @@ export const STAGES = [
     boss: {
       name: 'Cyber Mech',
       style: 'cyberMech',
-      hp: 8500,
-      coinReward: 820,
+      hp: 98000,
+      coinReward: 1350,
       primaryColor: '#d946ef',
       secondaryColor: '#22d3ee',
       accentColor: '#facc15',
-      attackInterval: 2.85,
+      attackInterval: 2.08,
+      enrageSpeedMult: 1.45,
+      minionCount: 8,
     },
     weaponsPool: ['laser', 'sniper', 'tesla', 'plasma'],
     enemyMix: ['rioter', 'brute', 'bomber', 'crawler'],
@@ -360,12 +376,14 @@ export const STAGES = [
     boss: {
       name: 'Solar Colossus',
       style: 'cyberMech',
-      hp: 10500,
-      coinReward: 990,
+      hp: 142000,
+      coinReward: 1680,
       primaryColor: '#f59e0b',
       secondaryColor: '#38bdf8',
       accentColor: '#fef08a',
-      attackInterval: 2.75,
+      attackInterval: 1.98,
+      enrageSpeedMult: 1.48,
+      minionCount: 8,
     },
     weaponsPool: ['sniper', 'laser', 'grenade', 'minigun'],
     enemyMix: ['sprinter', 'rioter', 'brute', 'bomber'],
@@ -401,12 +419,14 @@ export const STAGES = [
     boss: {
       name: 'Ronin Mecha',
       style: 'juggernaut',
-      hp: 12800,
-      coinReward: 1200,
+      hp: 205000,
+      coinReward: 2100,
       primaryColor: '#e11d48',
       secondaryColor: '#f8fafc',
       accentColor: '#facc15',
-      attackInterval: 2.68,
+      attackInterval: 1.88,
+      enrageSpeedMult: 1.5,
+      minionCount: 9,
     },
     weaponsPool: ['sniper', 'tesla', 'laser', 'frost'],
     enemyMix: ['crawler', 'rioter', 'sprinter', 'brute'],
@@ -442,12 +462,14 @@ export const STAGES = [
     boss: {
       name: 'Kraken Titan',
       style: 'toxicGoliath',
-      hp: 15600,
-      coinReward: 1450,
+      hp: 295000,
+      coinReward: 2650,
       primaryColor: '#0d9488',
       secondaryColor: '#22d3ee',
       accentColor: '#f43f5e',
-      attackInterval: 2.6,
+      attackInterval: 1.78,
+      enrageSpeedMult: 1.52,
+      minionCount: 9,
     },
     weaponsPool: ['tesla', 'plasma', 'frost', 'laser'],
     enemyMix: ['crawler', 'bomber', 'rioter', 'brute'],
@@ -483,12 +505,14 @@ export const STAGES = [
     boss: {
       name: 'Apex Sovereign',
       style: 'cyberMech',
-      hp: 19200,
-      coinReward: 1850,
+      hp: 420000,
+      coinReward: 3400,
       primaryColor: '#f8fafc',
       secondaryColor: '#38bdf8',
       accentColor: '#facc15',
-      attackInterval: 2.5,
+      attackInterval: 1.68,
+      enrageSpeedMult: 1.55,
+      minionCount: 10,
     },
     weaponsPool: ['laser', 'sniper', 'grenade', 'tesla', 'minigun'],
     enemyMix: ['rioter', 'brute', 'bomber', 'crawler', 'sprinter'],
@@ -510,9 +534,12 @@ export function getStageConfig(stageNumber) {
     };
   }
 
-  const hpMult = Math.pow(1.62, cycle);
-  const speedMult = Math.min(1.36, 1 + cycle * 0.05);
-  const coinMult = Math.pow(1.48, cycle);
+  const lastBase = STAGES[STAGES.length - 1];
+  const endlessSteps = num - STAGES.length;
+  const hpMult = Math.pow(1.32, endlessSteps);
+  const bossHpMult = Math.pow(1.42, endlessSteps);
+  const speedMult = Math.min(1.48, lastBase.speedScale + endlessSteps * 0.02);
+  const coinMult = Math.pow(1.26, endlessSteps);
 
   return {
     ...base,
@@ -520,15 +547,17 @@ export function getStageConfig(stageNumber) {
     cycle,
     displayTitle: `Stage ${num} · ${base.name} +${cycle}`,
     duration: 50,
-    hpScale: base.hpScale * hpMult,
-    speedScale: base.speedScale * speedMult,
-    coinScale: base.coinScale * coinMult,
+    hpScale: lastBase.hpScale * hpMult,
+    speedScale: speedMult,
+    coinScale: lastBase.coinScale * coinMult,
     boss: {
       ...base.boss,
       name: `${base.boss.name} MK-${cycle + 1}`,
-      hp: Math.round(base.boss.hp * hpMult),
-      coinReward: Math.round(base.boss.coinReward * coinMult),
-      attackInterval: Math.max(2.15, base.boss.attackInterval - cycle * 0.12),
+      hp: Math.round(lastBase.boss.hp * bossHpMult),
+      coinReward: Math.round(lastBase.boss.coinReward * coinMult),
+      attackInterval: Math.max(1.25, lastBase.boss.attackInterval - endlessSteps * 0.04),
+      enrageSpeedMult: Math.min(1.9, (lastBase.boss.enrageSpeedMult || 1.55) + endlessSteps * 0.03),
+      minionCount: Math.min(15, (lastBase.boss.minionCount || 10) + Math.floor(endlessSteps / 2)),
     },
   };
 }
@@ -551,14 +580,14 @@ export function buildStageTimeline(stageCfg) {
   const pick = (arr) => arr[Math.floor(rng() * arr.length)];
   const powerupPool = ['overdrive', 'shield', 'drone', 'explosive', 'magnet'];
 
-  // Opening choice: Shootable red gate vs safe positive gate
+  // Opening choice: Shootable red gate vs safe positive gate (high maxAdd so strong fire keeps climbing!)
   events.push({
     time: 1.1,
     type: 'gateRow',
     layout: 'split2',
     gates: [
-      { kind: 'math', op: 'add', value: -3, maxAdd: 12 },
-      { kind: 'math', op: 'add', value: 3, maxAdd: 10 },
+      { kind: 'math', op: 'add', value: -3, maxAdd: 80 },
+      { kind: 'math', op: 'add', value: 3, maxAdd: 80 },
     ],
   });
 
@@ -587,7 +616,7 @@ export function buildStageTimeline(stageCfg) {
           layout: 'split2',
           gates: [
             { kind: 'weapon', weaponId },
-            { kind: 'math', op: 'add', value: -5 - Math.floor(progress * 6), maxAdd: 15 },
+            { kind: 'math', op: 'add', value: -5 - Math.floor(progress * 6), maxAdd: 120 },
           ],
         });
       } else {
@@ -653,7 +682,7 @@ export function buildStageTimeline(stageCfg) {
             kind: 'math',
             op: 'add',
             value: -6 - Math.floor(progress * 6),
-            maxAdd: 18,
+            maxAdd: 120,
             moving: true,
             moveAmp: 0.34,
             moveFreq: 1.4,
@@ -673,7 +702,7 @@ export function buildStageTimeline(stageCfg) {
             isPowerGate
               ? { kind: 'powerup', powerupId: pUp }
               : { kind: 'gold', op: 'mul', value: 2 },
-            { kind: 'math', op: 'add', value: -7 - Math.floor(progress * 7), maxAdd: 18 },
+            { kind: 'math', op: 'add', value: -7 - Math.floor(progress * 7), maxAdd: 140 },
           ],
         });
       } else {
@@ -682,9 +711,9 @@ export function buildStageTimeline(stageCfg) {
           type: 'gateRow',
           layout: 'gauntlet3',
           gates: [
-            { kind: 'math', op: 'add', value: -9, maxAdd: 12 },
-            { kind: 'math', op: 'add', value: -4, maxAdd: 16 },
-            { kind: 'math', op: 'add', value: -11, maxAdd: 20 },
+            { kind: 'math', op: 'add', value: -9, maxAdd: 120 },
+            { kind: 'math', op: 'add', value: -4, maxAdd: 120 },
+            { kind: 'math', op: 'add', value: -11, maxAdd: 140 },
           ],
         });
       }
@@ -725,7 +754,7 @@ export function buildStageTimeline(stageCfg) {
         type: 'gateRow',
         layout: 'split2',
         gates: [
-          { kind: 'gold', op: 'add', value: 5, maxAdd: 16 },
+          { kind: 'gold', op: 'add', value: 5, maxAdd: 120 },
           { kind: 'mystery', weaponId: pick(stageCfg.weaponsPool), powerupId: pick(powerupPool) },
         ],
       });
